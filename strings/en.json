@@ -1,0 +1,52 @@
+{
+  "appName": "My Skin & Its pH",
+  "shortName": "Skin pH",
+  "tagline": "Understand your skin, clean it gently, prevent redness.",
+  "nav": {
+    "home": "Home",
+    "learn": "Learn",
+    "routine": "Routine",
+    "quiz": "Quiz"
+  },
+  "disclaimerShort": "Educational app, not medical advice.",
+  "disclaimer": "This app is educational: it is not medical advice. If you have redness that lasts, itching, eczema or a lot of acne, see a dermatologist (or a doctor or pharmacist).",
+  "home": {
+    "hello": "Hi! Your skin has its own shield.",
+    "intro": "Healthy skin is slightly acidic. Here you learn why that matters, how to wash your face gently, and how to prevent redness.",
+    "start": "Start learning",
+    "todayRoutine": "Today's routine",
+    "stepsDone": "{n} of {total} steps done",
+    "streak": "{n}-day streak",
+    "streakOne": "1-day streak",
+    "bestQuiz": "Best quiz score: {n}/{total}",
+    "noQuiz": "Quiz not tried yet",
+    "explore": "Explore",
+    "cards": {
+      "ph": [
+        "Skin pH",
+        "The acid mantle, explained simply"
+      ],
+      "clean": [
+        "Washing your face",
+        "Step by step, with a timer"
+      ],
+      "sim": [
+        "pH lab",
+        "Drop a product and watch your skin"
+      ],
+      "red": [
+        "Preventing redness",
+        "Gentle habits that help"
+      ],
+      "ing": [
+        "Read an ingredient",
+        "What niacinamide, ceramides and friends do"
+      ],
+      "sources": [
+        "Sources",
+        "Where the information comes from"
+      ]
+    },
+    "privacy": "No account, no tracking. Your routine and scores stay on this phone."
+  }
+}

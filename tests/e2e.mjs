@@ -1,0 +1,176 @@
+// Test navigateur de « Ma peau et son pH ». Usage : node tests/e2e.mjs [URL]
+import { chromium } from '/workspace/pilier-work/node_modules/playwright-core/index.mjs';
+import fs from 'node:fs';
+const base = (process.argv[2] || 'http://127.0.0.1:8877/').replace(/\/?$/, '/');
+const OUT = '/workspace/qa/peau-ph-ado/2026-12-31-dev/';
+fs.mkdirSync(OUT, { recursive: true });
+const tag = base.startsWith('https://') ? 'live' : 'local';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; console.log('OK   ' + m); } else { fail++; console.log('ÉCHEC ' + m); } };
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
+
+async function open(opts = {}) {
+  const ctx = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-CA', timezoneId: 'America/Toronto', ...opts });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  p.on('pageerror', (e) => errs.push(e.message));
+  const bad = [];
+  p.on('response', (r) => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); });
+  const ext = [];
+  p.on('request', (r) => { const u = new URL(r.url()); if (u.origin !== new URL(base).origin) ext.push(r.url()); });
+  await p.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+  return { ctx, p, errs, bad, ext };
+}
+const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos'];
+
+// --- portrait 412x915 : toutes les vues ---
+const { ctx, p, errs, bad, ext } = await open();
+let clsMax = 0;
+for (const r of routes) {
+  await p.goto(base + r, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(400);
+  const h1 = await p.$$eval('h1', (h) => h.length);
+  ok(h1 === 1, r + ' : un seul h1 (' + h1 + ')');
+  ok((await overflow(p)) <= 0, r + ' : pas de débordement horizontal');
+  const cls = await p.evaluate(() => window.__cls); clsMax = Math.max(clsMax, cls);
+  const small = await p.evaluate(() => [...document.querySelectorAll('button, a, input[type=checkbox], summary, label.check')].filter((e) => e.offsetParent && !e.classList.contains('skip')).map((e) => { const t = e.matches('input') ? e.closest('label') : e; const b = t.getBoundingClientRect(); return [e.textContent.trim().slice(0, 30) || e.getAttribute('aria-label'), Math.round(b.width), Math.round(b.height)]; }).filter(([, w, h]) => w < 44 || h < 44));
+  ok(small.length === 0, r + ' : cibles ≥ 44 px ' + JSON.stringify(small));
+}
+ok(clsMax <= 0.1, 'CLS max ' + clsMax.toFixed(4));
+
+// sections dépliables
+await p.goto(base + '#/apprendre', { waitUntil: 'networkidle' }); await p.waitForTimeout(600);
+ok((await p.$$eval('details.sec', (d) => d.length)) === 4, 'Apprendre : 4 sections dépliables');
+await p.click('details.sec[data-sec="nettoyage"] > summary');
+ok(await p.$eval('details.sec[data-sec="nettoyage"]', (d) => d.open), 'section Nettoyage s’ouvre');
+await p.screenshot({ path: OUT + tag + '-apprendre-nettoyage.png' });
+await p.click('button[data-word="syndet"]');
+ok(await p.$eval('#sheet', (d) => d.open && d.textContent.includes('sans savon')), 'mot « syndet » ouvre la feuille du bas');
+await p.keyboard.press('Escape');
+ok(!(await p.$eval('#sheet', (d) => d.open)), 'Échap ferme la feuille');
+
+// routine : cocher, recharger, soir
+await p.goto(base + '#/routine', { waitUntil: 'networkidle' });
+await p.click('#tab-matin');
+const boxes = await p.$$('input[data-step]');
+for (const bx of boxes) await bx.check();
+await p.click('#tab-soir');
+for (const bx of await p.$$('input[data-step]')) await bx.check();
+let st = await p.$eval('#routine-status', (e) => e.textContent);
+ok(/complète/.test(st), 'routine complète : ' + st);
+await p.reload({ waitUntil: 'networkidle' });
+const stored = await p.evaluate(() => JSON.parse(localStorage.getItem('peau.v1')));
+ok(Object.values(Object.values(stored.days)[0]).filter(Boolean).length === 5, 'routine gardée après rechargement');
+ok(/Série : 1 jour/.test(await p.$eval('#streak-line', (e) => e.textContent)), 'série de 1 jour');
+await p.screenshot({ path: OUT + tag + '-routine-complete.png' });
+// jour suivant : remise à zéro
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('peau.v1')); const k = Object.keys(s.days)[0]; const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - 1); const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); s.days = { [y]: s.days[k] }; localStorage.setItem('peau.v1', JSON.stringify(s)); });
+await p.reload({ waitUntil: 'networkidle' });
+ok((await p.$$eval('input[data-step]:checked', (c) => c.length)) === 0, 'nouveau jour : cases remises à zéro');
+ok(/Série : 1 jour/.test(await p.$eval('#streak-line', (e) => e.textContent)), 'série conservée depuis hier');
+
+// guide + minuteur
+await p.goto(base + '#/guide', { waitUntil: 'networkidle' });
+for (let i = 0; i < 2; i++) await p.click('#g-next');
+ok(await p.$('#timer'), 'étape massage : minuteur présent');
+await p.click('#t-toggle');
+await p.waitForTimeout(3000);
+const n1 = Number(await p.$eval('#timer-num', (e) => e.textContent));
+ok(n1 >= 2 && n1 <= 4, 'minuteur avance (' + n1 + ' s)');
+await p.screenshot({ path: OUT + tag + '-guide-minuteur.png' });
+await p.click('#t-toggle');
+await p.click('#t-reset');
+ok((await p.$eval('#timer-num', (e) => e.textContent)) === '0', 'minuteur remis à zéro');
+for (let i = 0; i < 3; i++) await p.click('#g-next');
+ok(await p.$('#g-finish'), 'dernière étape : bouton Terminé');
+
+// labo
+await p.goto(base + '#/labo', { waitUntil: 'networkidle' });
+await p.click('[data-lab="soap"]');
+let pill = await p.$eval('.pill', (e) => e.textContent);
+ok(/fragilisée/.test(pill) && /9,5/.test(await p.$eval('.ph-read', (e) => e.textContent)), 'savon classique : ' + pill);
+await p.screenshot({ path: OUT + tag + '-labo-savon.png' });
+await p.click('[data-lab="water"]');
+ok(/surveiller/.test(await p.$eval('.pill', (e) => e.textContent)), 'eau : à surveiller');
+await p.$eval('#lab-range', (r) => { r.value = '5.2'; r.dispatchEvent(new Event('input', { bubbles: true })); });
+ok(/protégée/.test(await p.$eval('.pill', (e) => e.textContent)), 'curseur à 5,2 : barrière protégée');
+
+// ingrédients
+await p.goto(base + '#/ingredients', { waitUntil: 'networkidle' });
+await p.click('[data-ingchip="ceramides"]');
+ok(/lipides/.test(await p.$eval('#ing-detail', (e) => e.textContent)), 'ingrédient céramides expliqué');
+
+// quiz complet
+await p.goto(base + '#/quiz', { waitUntil: 'networkidle' });
+await p.click('#q-start');
+const { QUIZ } = await import('../js/data.js');
+for (let i = 0; i < QUIZ.length; i++) {
+  const pick = i === 3 ? (QUIZ[i].c + 1) % 3 : QUIZ[i].c;
+  await p.click('[data-ans="' + pick + '"]');
+  if (i === 0) { ok(await p.$('.explain'), 'explication après la réponse'); await p.screenshot({ path: OUT + tag + '-quiz-question.png' }); }
+  await p.click('#q-next');
+}
+const score = await p.$eval('.score-big', (e) => e.textContent);
+ok(score === '9/10', 'score du quiz ' + score);
+await p.screenshot({ path: OUT + tag + '-quiz-resultat.png' });
+await p.reload({ waitUntil: 'networkidle' });
+ok(/record : 9\/10/.test(await p.$eval('main', (e) => e.textContent)), 'record gardé après rechargement');
+
+// service worker + hors ligne
+await p.goto(base, { waitUntil: 'networkidle' });
+const swState = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
+ok(swState.keys.includes('peau-ph-ado-1.0.0'), 'service worker installé, cache ' + swState.keys.join(','));
+await ctx.setOffline(true);
+for (const r of ['#/', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources']) {
+  await p.goto(base + r, { waitUntil: 'load' }).catch(() => {});
+  await p.reload({ waitUntil: 'load' }).catch(() => {});
+  ok((await p.$$eval('h1', (h) => h.length)) === 1, 'hors ligne ' + r);
+}
+await p.screenshot({ path: OUT + tag + '-hors-ligne.png' });
+await ctx.setOffline(false);
+ok(errs.length === 0, 'console sans erreur ' + JSON.stringify(errs));
+ok(bad.length === 0, 'aucune réponse ≥ 400 ' + JSON.stringify(bad));
+ok(ext.length === 0, 'aucune requête externe ' + JSON.stringify(ext));
+await ctx.close();
+
+// --- paysage et bureau ---
+for (const [w, h, name] of [[915, 412, 'paysage'], [1366, 850, 'bureau']]) {
+  const o = await open({ viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 });
+  for (const r of ['#/', '#/labo', '#/routine']) {
+    await o.p.goto(base + r, { waitUntil: 'networkidle' });
+    ok((await overflow(o.p)) <= 0, name + ' ' + r + ' : pas de débordement');
+  }
+  await o.p.goto(base + '#/', { waitUntil: 'networkidle' });
+  await o.p.screenshot({ path: OUT + tag + '-' + name + '-accueil.png' });
+  ok(o.errs.length === 0, name + ' : console sans erreur');
+  await o.ctx.close();
+}
+
+// --- texte à 200 % ---
+const big = await open();
+await big.p.goto(base, { waitUntil: 'networkidle' });
+await big.p.addStyleTag({ content: 'html{font-size:200%}' });
+for (const r of routes) { await big.p.goto(base + r, { waitUntil: 'networkidle' }); await big.p.addStyleTag({ content: 'html{font-size:200%}' }); ok((await overflow(big.p)) <= 0, 'texte 200 % ' + r + ' : pas de débordement'); }
+await big.p.goto(base + '#/', { waitUntil: 'networkidle' }); await big.p.addStyleTag({ content: 'html{font-size:200%}' });
+await big.p.screenshot({ path: OUT + tag + '-texte-200.png' });
+await big.ctx.close();
+
+// --- axe ---
+const ax = await open();
+const axeSrc = fs.readFileSync('/workspace/pilier-work/node_modules/axe-core/axe.min.js', 'utf8');
+let viol = 0;
+for (const r of routes) {
+  await ax.p.goto(base + r, { waitUntil: 'networkidle' }); await ax.p.waitForTimeout(700);
+  if (r.startsWith('#/apprendre')) await ax.p.$$eval('details', (d) => d.forEach((x) => (x.open = true)));
+  await ax.p.evaluate(axeSrc);
+  const res = await ax.p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map((v) => v.id + ':' + v.nodes.length));
+  if (res.length) { viol += res.length; console.log('  axe ' + r + ' ' + res.join(', ')); }
+}
+ok(viol === 0, 'axe : ' + viol + ' violation(s)');
+await ax.ctx.close();
+
+await b.close();
+console.log(pass + ' réussis, ' + fail + ' échecs');
+process.exit(fail ? 1 : 0);

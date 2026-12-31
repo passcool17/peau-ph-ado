@@ -1,0 +1,535 @@
+import { VERSION, SOURCES, SECTIONS, WORDS, INGREDIENTS, GUIDE, ROUTINE, LAB, QUIZ } from './data.js';
+
+// ---------- icônes (style Lucide, SVG local) ----------
+const P = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/>',
+  book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  list: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="m7 10 1.5 1.5L11 9"/><path d="M14 10.5h4"/><path d="m7 16 1.5 1.5L11 15"/><path d="M14 16.5h4"/>',
+  quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  droplet: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z"/>',
+  droplets: '<path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/>',
+  wash: '<path d="M12 3v3"/><path d="M5 10h14"/><path d="M7 10v3a5 5 0 0 0 10 0v-3"/><path d="M9 18v3"/><path d="M15 18v3"/><path d="M4 6h3"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
+  flask: '<path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.58 16.5h12.85"/>',
+  sparkles: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>',
+  layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/>',
+  thermometer: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z"/>',
+  hand: '<path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+  towel: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 8h16"/><path d="M9 21v-4h6v4"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  chev: '<path d="m6 9 6 6 6-6"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  play: '<polygon points="6 3 20 12 6 21 6 3"/>',
+  pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  rotate: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+  external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  timer: '<path d="M10 2h4"/><path d="M12 14v-4"/><circle cx="12" cy="14" r="8"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+};
+const icon = (n, cls = '') => '<svg class="i ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (P[n] || '') + '</svg>';
+
+// ---------- utilitaires ----------
+const $ = (s, r = document) => r.querySelector(s);
+const main = $('#main');
+const live = $('#live');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const buzz = (ms = 10) => { try { navigator.vibrate?.(ms); } catch {} };
+const announce = (t) => { live.textContent = ''; setTimeout(() => { live.textContent = t; }, 30); };
+const srcNum = (id) => SOURCES.findIndex((s) => s.id === id) + 1;
+const srcById = (id) => SOURCES.find((s) => s.id === id);
+const pl = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
+
+function srcLine(ids) {
+  if (!ids || !ids.length) return '';
+  return '<p class="src-line"><span>Sources :</span>' + ids.map((id) => '<a class="src-chip" href="#/sources/' + id + '" aria-label="Source ' + srcNum(id) + ' : ' + esc(srcById(id).title) + '">[' + srcNum(id) + ']</a>').join('') + '</p>';
+}
+
+// ---------- stockage local ----------
+const KEY = 'peau.v1';
+const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const shiftDay = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return today(new Date(y, m - 1, d + n)); };
+function load() {
+  try { return { days: {}, quizBest: null, quizLast: null, guideDone: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+  catch { return { days: {}, quizBest: null, quizLast: null, guideDone: 0 }; }
+}
+let store = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} }
+function dayState() { const t = today(); if (!store.days[t]) store.days[t] = {}; return store.days[t]; }
+const allIds = [...ROUTINE.matin, ...ROUTINE.soir].filter((x) => !x.optional).map((x) => x.id);
+function doneCount(t = today()) { const d = store.days[t] || {}; return allIds.filter((id) => d[id]).length; }
+function dayDone(t) { return doneCount(t) === allIds.length; }
+function streak() {
+  let t = today();
+  if (!dayDone(t)) t = shiftDay(t, -1);
+  let n = 0;
+  while (dayDone(t) && n < 3650) { n++; t = shiftDay(t, -1); }
+  return n;
+}
+function streakText() { const st = streak(); return st === 0 ? 'Aucune série en cours' : 'Série : ' + pl(st, 'jour') + ' de suite'; }
+
+// ---------- feuille du bas ----------
+const sheet = $('#sheet');
+let sheetOpener = null;
+function openSheet(title, html, opener) {
+  sheetOpener = opener || document.activeElement;
+  $('#sheet-title').textContent = title;
+  $('#sheet-body').innerHTML = html;
+  if (!sheet.open) sheet.showModal();
+}
+function closeSheet() { if (sheet.open) sheet.close(); }
+$('#sheet-close').innerHTML = icon('x');
+$('#sheet-close').addEventListener('click', closeSheet);
+sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+sheet.addEventListener('close', () => { sheetOpener?.focus?.(); });
+let dragY = null;
+sheet.addEventListener('pointerdown', (e) => { if (e.target.closest('.sheet-grip, .sheet-head') && !e.target.closest('button')) { dragY = e.clientY; sheet.setPointerCapture?.(e.pointerId); } });
+sheet.addEventListener('pointermove', (e) => { if (dragY !== null) { const dy = Math.max(0, e.clientY - dragY); sheet.style.transform = 'translateY(' + dy + 'px)'; } });
+sheet.addEventListener('pointerup', (e) => { if (dragY === null) return; const dy = e.clientY - dragY; dragY = null; sheet.style.transform = ''; if (dy > 80) closeSheet(); });
+sheet.addEventListener('pointercancel', () => { dragY = null; sheet.style.transform = ''; });
+$('#about-btn').innerHTML = icon('info');
+
+// ---------- vues ----------
+function disclaimerBox() {
+  return '<div class="notice" role="note">' + icon('alert') + '<p><strong>Pas un avis médical.</strong> Si tu as des rougeurs qui durent, des démangeaisons, de l’eczéma ou une acné importante, consulte un dermatologue (ou un médecin ou un pharmacien).</p></div>';
+}
+
+function heroArt() {
+  return '<svg class="hero-art" viewBox="0 0 120 134" aria-hidden="true" focusable="false">' +
+  '<g class="float"><circle cx="60" cy="58" r="46" fill="#fff8f3"/>' +
+  '<path d="M24 52c3-24 19-38 36-38s33 14 36 38c-10-3-21-10-26-19-8 12-29 18-46 19z" fill="#6b4a3a"/>' +
+  '<ellipse cx="60" cy="66" rx="33" ry="35" fill="#f8d3c2"/>' +
+  '<circle cx="48" cy="66" r="3" fill="#3b2a24"/><circle cx="72" cy="66" r="3" fill="#3b2a24"/>' +
+  '<ellipse cx="42" cy="78" rx="6" ry="3.4" fill="#ef9f98" opacity=".85"/><ellipse cx="78" cy="78" rx="6" ry="3.4" fill="#ef9f98" opacity=".85"/>' +
+  '<path d="M51 84c5 5 13 5 18 0" fill="none" stroke="#3b2a24" stroke-width="3" stroke-linecap="round"/></g>' +
+  '<rect x="6" y="112" width="108" height="16" rx="8" fill="#fff"/>' +
+  '<rect x="10" y="116" width="30" height="8" rx="4" fill="#e0675f"/>' +
+  '<rect x="40" y="116" width="16" height="8" fill="#f0b35a"/>' +
+  '<rect x="56" y="116" width="10" height="8" fill="#8cc27a"/>' +
+  '<rect x="66" y="116" width="14" height="8" fill="#5fb3b0"/>' +
+  '<path d="M80 116h26a4 4 0 0 1 4 4 4 4 0 0 1-4 4H80z" fill="#6d6fb8"/>' +
+  '<circle cx="60" cy="120" r="7" fill="#fff" stroke="#2f6f68" stroke-width="3"/></svg>';
+}
+
+function viewHome() {
+  const n = doneCount();
+  const st = streak();
+  const cards = [
+    ['#/apprendre/ph', 'droplet', 'mint', 'Le pH de la peau', 'Le manteau acide, expliqué simplement'],
+    ['#/guide', 'wash', 'sky', 'Nettoyer ton visage', 'Pas à pas, avec un minuteur'],
+    ['#/labo', 'flask', 'lilac', 'Labo du pH', 'Dépose un produit et observe ta peau'],
+    ['#/apprendre/rougeurs', 'shield', 'rose', 'Prévenir les rougeurs', 'Des habitudes douces qui aident'],
+    ['#/ingredients', 'sparkles', 'peach', 'Lire un ingrédient', 'Niacinamide, céramides et compagnie'],
+    ['#/sources', 'book', 'sand', 'Sources', 'D’où viennent les informations'],
+  ];
+  const best = store.quizBest;
+  return '<div class="view" data-view="home">' +
+    '<section class="hero" aria-labelledby="h-home"><div class="hero-grid"><div>' +
+      '<span class="eyebrow">' + icon('sparkles') + ' Pour les ados</span>' +
+      '<h1 id="h-home">Ta peau a son propre bouclier</h1>' +
+      '<p>Une peau saine est légèrement acide. Découvre pourquoi ça compte, comment nettoyer ton visage en douceur et comment prévenir les rougeurs.</p>' +
+    '</div>' + heroArt() + '</div>' +
+    '<a class="btn" href="#/apprendre">Commencer ' + icon('right') + '</a></section>' +
+    disclaimerBox() +
+    '<div class="stats">' +
+      '<a class="stat" href="#/routine"><span class="k">Routine d’aujourd’hui</span>' +
+        '<span class="v">' + pl(n, 'étape') + ' sur ' + allIds.length + '</span>' +
+        '<span class="meter" aria-hidden="true"><span style="transform:scaleX(' + (n / allIds.length) + ')"></span></span>' +
+        '<span class="small muted">' + (st === 0 ? 'Commence ta série aujourd’hui' : 'Série : ' + pl(st, 'jour')) + '</span></a>' +
+      '<a class="stat" href="#/quiz"><span class="k">Quiz</span>' +
+        '<span class="v">' + (best === null ? 'Pas encore essayé' : 'Record : ' + best + '/' + QUIZ.length) + '</span>' +
+        '<span class="small muted">' + QUIZ.length + ' questions, avec explications</span></a>' +
+    '</div>' +
+    '<h2>Explorer</h2>' +
+    '<div class="tiles">' + cards.map(([href, ic, tint, t, d]) => '<a class="tile" href="' + href + '"><span class="ico tint-' + tint + '">' + icon(ic) + '</span><strong>' + t + '</strong><span class="d">' + d + '</span></a>').join('') + '</div>' +
+    '<p class="small muted row">' + icon('lock') + ' Aucun compte, aucun suivi. Ta routine et tes scores restent sur ce téléphone.</p>' +
+  '</div>';
+}
+
+function blockHtml(b) {
+  let body = '';
+  if (b.type === 'p' || b.type === 'callout') body = '<p' + (b.type === 'callout' ? ' class="callout"' : '') + '>' + esc(b.text) + '</p>';
+  if (b.type === 'list' || b.type === 'avoid') body = '<ul class="list' + (b.type === 'avoid' ? ' avoid' : '') + '">' + b.items.map((i) => '<li>' + icon(b.type === 'avoid' ? 'x' : 'check') + '<span>' + esc(i) + '</span></li>').join('') + '</ul>';
+  if (b.type === 'steps') body = '<ol class="steps">' + b.items.map((i) => '<li><span>' + esc(i) + '</span></li>').join('') + '</ol>';
+  if (b.type === 'chips') body = '<p>' + esc(b.text) + '</p><div class="chips">' + b.items.map((id) => { const g = INGREDIENTS.find((x) => x.id === id); return '<button type="button" class="chip" data-ing="' + id + '">' + esc(g.name) + '</button>'; }).join('') + '</div>';
+  if (b.type === 'products') body = '<p>' + esc(b.text) + '</p><ul class="products">' + b.items.map((i) => '<li>' + esc(i) + '</li>').join('') + '</ul><p>' + esc(b.after) + '</p><p class="small muted">Ce sont des exemples, pas des recommandations de marques.</p>';
+  return '<div class="block"><h2 class="bh">' + esc(b.h) + '</h2>' + body + srcLine(b.src) + '</div>';
+}
+
+function viewLearn(openId) {
+  return '<div class="view" data-view="learn">' +
+    '<div class="page-head"><h1>Apprendre</h1><p>Touche une section pour l’ouvrir. Tu peux en ouvrir plusieurs à la fois.</p></div>' +
+    '<div class="accordion">' +
+      SECTIONS.map((s) => '<details class="sec" id="sec-' + s.id + '" data-sec="' + s.id + '"' + (s.id === openId ? ' open' : '') + '>' +
+        '<summary><span class="ico tint-' + s.tint + '">' + icon(s.icon) + '</span><span class="t"><strong>' + esc(s.title) + '</strong><span>' + esc(s.lead) + '</span></span>' + icon('chev', 'chev') + '</summary>' +
+        '<div class="sec-body">' + s.blocks.map(blockHtml).join('') +
+          (s.words ? '<div class="block"><h2 class="bh">Mots à connaître</h2><div class="words">' + s.words.map((w) => '<button type="button" class="word" data-word="' + w + '">' + esc(WORDS[w][0]) + '</button>').join('') + '</div></div>' : '') +
+          (s.cta ? '<a class="btn secondary" href="' + s.cta.href + '">' + esc(s.cta.label) + ' ' + icon('right') + '</a>' : '') +
+        '</div></details>').join('') +
+    '</div>' +
+    '<a class="card row between" href="#/routine" style="text-decoration:none;color:inherit"><span><strong>Passer à la pratique</strong><br><span class="small muted">Coche ta routine du matin et du soir</span></span>' + icon('right') + '</a>' +
+    disclaimerBox() +
+  '</div>';
+}
+
+let routineTab = new Date().getHours() >= 17 ? 'soir' : 'matin';
+function checksHtml(which) {
+  const d = dayState();
+  return '<ul class="checks">' + ROUTINE[which].map((it) => '<li><label class="check"><input type="checkbox" data-step="' + it.id + '"' + (d[it.id] ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span class="lbl"><strong>' + esc(it.label) + '</strong>' + (it.hint ? '<small>' + esc(it.hint) + '</small>' : '') + '</span></label></li>').join('') + '</ul>';
+}
+function ringHtml(n, total) {
+  const r = 40, c = 2 * Math.PI * r;
+  return '<svg class="ring" viewBox="0 0 92 92" role="img" aria-label="' + pl(n, 'étape') + ' sur ' + total + ' faite' + (n > 1 ? 's' : '') + '"><circle class="bg" cx="46" cy="46" r="' + r + '"/><circle class="fg" cx="46" cy="46" r="' + r + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - n / total)) + '"/><text x="46" y="52" text-anchor="middle">' + n + '/' + total + '</text></svg>';
+}
+function weekHtml() {
+  const days = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  const out = [];
+  for (let i = 6; i >= 0; i--) out.push(shiftDay(today(), -i));
+  return out.map((t) => {
+    const c = doneCount(t); const [y, m, dd] = t.split('-').map(Number); const wd = days[new Date(y, m - 1, dd).getDay()]; const full = c === allIds.length;
+    return '<span style="display:grid;justify-items:center;gap:4px;font-size:.8rem"><span aria-hidden="true" style="display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:' + (full ? 'var(--accent)' : c ? 'var(--accent-soft)' : 'var(--bg-2)') + ';color:' + (full ? '#fff' : 'var(--ink-2)') + '">' + (full ? '✓' : c || '') + '</span><span>' + wd + '</span><span class="sr-only">' + t + ' : ' + c + ' sur ' + allIds.length + '</span></span>';
+  }).join('');
+}
+function viewRoutine() {
+  const n = doneCount();
+  return '<div class="view" data-view="routine">' +
+    '<div class="page-head"><h1>Ma routine</h1><p>Coche chaque étape. La liste repart à zéro chaque jour.</p></div>' +
+    '<section class="card ring-wrap" aria-label="Progression du jour"><div id="ring-slot">' + ringHtml(n, allIds.length) + '</div>' +
+      '<div class="stack" style="gap:4px"><strong id="routine-status">' + (n === allIds.length ? 'Bravo, routine complète !' : pl(n, 'étape') + ' sur ' + allIds.length + ' aujourd’hui') + '</strong>' +
+      '<span class="small muted row" id="streak-line">' + icon('flame') + ' ' + streakText() + '</span></div></section>' +
+    '<div class="seg" role="tablist" aria-label="Matin ou soir">' +
+      '<button type="button" role="tab" id="tab-matin" aria-controls="panel-routine" aria-selected="' + (routineTab === 'matin') + '">' + icon('sun') + ' Matin</button>' +
+      '<button type="button" role="tab" id="tab-soir" aria-controls="panel-routine" aria-selected="' + (routineTab === 'soir') + '">' + icon('moon') + ' Soir</button></div>' +
+    '<div id="panel-routine" role="tabpanel" aria-labelledby="tab-' + routineTab + '">' + checksHtml(routineTab) + '</div>' +
+    '<p class="small muted">' + (routineTab === 'matin' ? 'Le matin : le nettoyant est optionnel. La crème solaire, elle, se met chaque matin.' : 'Le soir : le nettoyage est essentiel.') + '</p>' +
+    '<section class="card stack"><h2>Mes 7 derniers jours</h2><div class="row" style="justify-content:space-between" id="week">' + weekHtml() + '</div></section>' +
+    '<a class="btn secondary" href="#/guide">' + icon('timer') + ' Guide du nettoyage pas à pas</a>' +
+  '</div>';
+}
+
+// ---------- guide pas à pas ----------
+let guideStep = 0;
+let timer = { running: false, elapsed: 0, start: 0, raf: 0, buzzed: false };
+function stopTimerLoop() { cancelAnimationFrame(timer.raf); timer.raf = 0; }
+function timerElapsed() { return timer.running ? timer.elapsed + (performance.now() - timer.start) / 1000 : timer.elapsed; }
+function timerMsg(e) {
+  if (e >= 30) return 'Temps écoulé : 30 secondes, c’est bon !';
+  if (e >= 20) return 'Entre 20 et 30 secondes : tu peux t’arrêter quand tu veux.';
+  if (e > 0) return 'Continue doucement… encore un peu.';
+  return 'Objectif : 20 à 30 secondes.';
+}
+function timerHtml() {
+  const e = Math.min(timerElapsed(), 30);
+  const r = 74, c = 2 * Math.PI * r;
+  const label = timer.running ? 'Pause' : e >= 30 ? 'Recommencer' : e > 0 ? 'Reprendre' : 'Démarrer';
+  return '<div class="timer" id="timer"><svg viewBox="0 0 168 168" aria-hidden="true">' +
+    '<circle class="bg" cx="84" cy="84" r="' + r + '"/>' +
+    '<circle class="fg" id="timer-fg" cx="84" cy="84" r="' + r + '" stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - e / 30)) + '"/></svg>' +
+    '<div><div class="num" id="timer-num">' + Math.floor(e) + '</div><div class="unit">secondes</div></div></div>' +
+    '<p class="timer-msg' + (e >= 20 ? ' ok' : '') + '" id="timer-msg" role="status">' + timerMsg(e) + '</p>' +
+    '<div class="row" style="justify-content:center">' +
+    '<button type="button" class="btn" id="t-toggle">' + icon(timer.running ? 'pause' : 'play') + ' ' + label + '</button>' +
+    '<button type="button" class="btn secondary" id="t-reset" aria-label="Remettre le minuteur à zéro">' + icon('rotate') + '</button></div>';
+}
+function guideHtml() {
+  const s = GUIDE[guideStep];
+  const last = guideStep === GUIDE.length - 1;
+  return '<div class="view" data-view="guide">' +
+    '<a class="back" href="#/apprendre/nettoyage">' + icon('left') + ' Apprendre</a>' +
+    '<div class="page-head"><h1>Nettoyage pas à pas</h1><p>Étape ' + (guideStep + 1) + ' sur ' + GUIDE.length + '</p></div>' +
+    '<div class="guide-progress" aria-hidden="true">' + GUIDE.map((_, i) => '<span class="' + (i <= guideStep ? 'on' : '') + '"></span>').join('') + '</div>' +
+    '<section class="card guide-card"><span class="big-ico">' + icon(s.icon) + '</span><h2>' + esc(s.title) + '</h2><p>' + esc(s.text) + '</p>' + (s.timer ? timerHtml() : '') + '</section>' +
+    '<div class="row between">' +
+      '<button type="button" class="btn secondary" id="g-prev"' + (guideStep === 0 ? ' disabled' : '') + '>' + icon('left') + ' Précédent</button>' +
+      (last ? '<button type="button" class="btn" id="g-finish">' + icon('check') + ' Terminé</button>' : '<button type="button" class="btn" id="g-next">Suivant ' + icon('right') + '</button>') +
+    '</div>' + srcLine(['aad-wash', 'di-acne']) + '</div>';
+}
+function tickTimer() {
+  const num = $('#timer-num');
+  if (!num) { if (timer.running) { timer.elapsed = timerElapsed(); timer.running = false; } return; }
+  const e = timerElapsed();
+  const shown = Math.min(e, 30);
+  num.textContent = Math.floor(shown);
+  const r = 74, c = 2 * Math.PI * r;
+  $('#timer-fg').setAttribute('stroke-dashoffset', String(c * (1 - shown / 30)));
+  const msg = $('#timer-msg');
+  msg.textContent = timerMsg(e);
+  msg.classList.toggle('ok', e >= 20);
+  if (e >= 20 && !timer.buzzed) { timer.buzzed = true; buzz(10); }
+  if (e >= 30 && timer.running) {
+    timer.running = false; timer.elapsed = 30; buzz([10, 60, 10]);
+    const t = $('#t-toggle'); if (t) t.innerHTML = icon('play') + ' Recommencer';
+    announce('30 secondes, c’est bon.');
+    return;
+  }
+  if (timer.running) timer.raf = requestAnimationFrame(tickTimer);
+}
+
+// ---------- labo du pH ----------
+let labPh = 5.0;
+let labPick = 'skin';
+const fmtPh = (v) => v.toFixed(1).replace('.', ',');
+function labKind(ph) {
+  if (ph >= 4.5 && ph <= 5.5) return 'good';
+  if (ph <= 7.5) return 'mid';
+  return 'bad';
+}
+function faceSvg(kind) {
+  const blush = kind === 'good' ? 0.25 : kind === 'mid' ? 0.55 : 1;
+  const crack = kind === 'bad' ? 1 : kind === 'mid' ? 0.35 : 0;
+  const happy = kind !== 'bad';
+  return '<svg class="face" viewBox="0 0 150 170" role="img" aria-label="' + (kind === 'good' ? 'Visage calme, barrière en bon état' : kind === 'bad' ? 'Visage rouge, barrière fragilisée' : 'Visage un peu moins à l’aise') + '">' +
+    '<circle cx="75" cy="70" r="58" fill="#fff8f3"/>' +
+    '<path d="M30 62c4-30 24-48 45-48s41 18 45 48c-13-4-26-13-33-24-10 15-36 23-57 24z" fill="#6b4a3a"/>' +
+    '<ellipse cx="75" cy="80" rx="41" ry="44" fill="#f8d3c2"/>' +
+    '<g class="blush" opacity="' + blush + '"><ellipse cx="51" cy="94" rx="12" ry="7" fill="#e35d5b"/><ellipse cx="99" cy="94" rx="12" ry="7" fill="#e35d5b"/><ellipse cx="75" cy="70" rx="7" ry="5" fill="#e35d5b" opacity=".6"/></g>' +
+    '<circle cx="60" cy="80" r="3.6" fill="#3b2a24"/><circle cx="90" cy="80" r="3.6" fill="#3b2a24"/>' +
+    '<path d="M64 102c6 7 16 7 22 0" fill="none" stroke="#3b2a24" stroke-width="3.4" stroke-linecap="round" opacity="' + (happy ? 1 : 0) + '"/>' +
+    '<path d="M64 106c6-6 16-6 22 0" fill="none" stroke="#3b2a24" stroke-width="3.4" stroke-linecap="round" opacity="' + (happy ? 0 : 1) + '"/>' +
+    '<g transform="translate(15 136)"><rect x="0" y="0" width="120" height="26" rx="6" fill="#f3c3ad" stroke="#d9a38c"/><path d="M0 13h120" stroke="#d9a38c"/>' +
+    '<path d="M20 0v13M40 13v13M60 0v13M80 13v13M100 0v13" stroke="#d9a38c"/>' +
+    '<g class="crack" opacity="' + crack + '" stroke="#b8485a" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M30 2l4 8-5 6 4 8"/><path d="M70 1l-3 9 5 6-3 9"/><path d="M104 3l3 7-4 6"/></g></g></svg>';
+}
+function labText() {
+  const k = labKind(labPh);
+  const picked = LAB.find((x) => x.id === labPick);
+  if (picked && Math.abs(picked.ph - labPh) < 0.01) return { k, label: picked.name, text: picked.text };
+  if (k === 'good') return { k, label: 'Zone de la peau saine', text: 'Entre 4,5 et 5,5 : c’est la zone du manteau acide, qui protège la barrière cutanée.' };
+  if (labPh < 4.5) return { k, label: 'Plus acide que la peau', text: 'Sous 4,5, c’est plus acide que la peau saine.' };
+  if (labPh <= 7.5) return { k, label: 'Au-dessus de la zone de la peau', text: 'Au-dessus de 5,5, on s’éloigne du pH naturel de la peau.' };
+  return { k, label: 'Basique', text: 'Plus le pH monte vers celui des savons classiques (9-10), plus l’équilibre de la peau est perturbé.' };
+}
+function labStateHtml() {
+  const { k, label, text } = labText();
+  const word = k === 'good' ? 'Barrière protégée' : k === 'bad' ? 'Barrière fragilisée' : 'À surveiller';
+  return '<div id="lab-state"><div class="lab-stage"><div>' + faceSvg(k) + '</div>' +
+    '<div class="lab-state"><span class="small muted">pH</span><span class="ph-read">' + fmtPh(labPh) + '</span>' +
+    '<span class="pill ' + k + '">' + (k === 'good' ? icon('shield') : icon('alert')) + word + '</span></div></div>' +
+    '<div class="stack" style="gap:4px;margin-top:12px"><strong>' + esc(label) + '</strong><p class="muted">' + esc(text) + '</p></div></div>';
+}
+function viewLab() {
+  const pct = (v) => (v / 14) * 100;
+  return '<div class="view" data-view="lab">' +
+    '<a class="back" href="#/">' + icon('left') + ' Accueil</a>' +
+    '<div class="page-head"><h1>Labo du pH</h1><p>Dépose un produit sur l’échelle, ou fais glisser le curseur, et regarde ta peau.</p></div>' +
+    '<section class="card stack" id="lab-card">' + labStateHtml() +
+      '<div class="scale"><div class="scale-bar" aria-hidden="true"></div>' +
+        '<div class="scale-skin" aria-hidden="true" style="left:' + pct(4.5) + '%;width:' + pct(1) + '%"><span>peau 4,5-5,5</span></div>' +
+        '<div class="scale-ticks" aria-hidden="true">' + [0, 2, 4, 6, 8, 10, 12, 14].map((v) => '<span style="left:' + pct(v) + '%">' + v + '</span>').join('') + '</div>' +
+        '<label class="sr-only" for="lab-range">pH, de 0 à 14</label>' +
+        '<input type="range" id="lab-range" min="0" max="14" step="0.1" value="' + labPh + '" aria-valuetext="pH ' + fmtPh(labPh) + '"></div>' +
+      '<div class="drops" role="group" aria-label="Déposer un produit">' +
+        LAB.map((x) => '<button type="button" class="drop" data-lab="' + x.id + '" aria-pressed="' + (labPick === x.id && Math.abs(x.ph - labPh) < 0.01) + '"><span class="dot" style="background:' + (x.kind === 'good' ? '#8cc27a' : x.kind === 'mid' ? '#5fb3b0' : '#6d6fb8') + '"></span><span><strong>' + esc(x.name) + '</strong><small>pH ' + x.range + '</small></span></button>').join('') + '</div>' +
+      '<p class="small muted">Le crochet au-dessus de l’échelle montre la zone de la peau saine (4,5-5,5). Illustration simplifiée.</p>' +
+      srcLine(['lambers', 'syndets']) +
+    '</section></div>';
+}
+function refreshLab() {
+  const st = $('#lab-state');
+  if (!st) return;
+  st.outerHTML = labStateHtml();
+  document.querySelectorAll('[data-lab]').forEach((b) => { const x = LAB.find((y) => y.id === b.dataset.lab); b.setAttribute('aria-pressed', String(b.dataset.lab === labPick && Math.abs(x.ph - labPh) < 0.01)); });
+  const r = $('#lab-range');
+  if (r && Number(r.value) !== labPh) r.value = String(labPh);
+  r?.setAttribute('aria-valuetext', 'pH ' + fmtPh(labPh));
+}
+
+// ---------- ingrédients ----------
+let ingPick = null;
+function ingDetail(id) {
+  const g = INGREDIENTS.find((x) => x.id === id);
+  if (!g) return '<p class="muted">Touche un ingrédient pour voir ce qu’il fait.</p>';
+  return '<div class="ing-detail"><h2>' + esc(g.name) + '</h2><p class="small muted">' + esc(g.aka) + '</p><p>' + esc(g.text) + '</p>' + srcLine(g.src) + '</div>';
+}
+function viewIngredients() {
+  return '<div class="view" data-view="ingredients">' +
+    '<a class="back" href="#/apprendre/rougeurs">' + icon('left') + ' Apprendre</a>' +
+    '<div class="page-head"><h1>Lire un ingrédient</h1><p>Touche un ingrédient pour voir ce qu’il fait.</p></div>' +
+    '<div class="chips" role="group" aria-label="Ingrédients">' + INGREDIENTS.map((g) => '<button type="button" class="chip" data-ingchip="' + g.id + '" aria-pressed="' + (ingPick === g.id) + '">' + icon(g.icon) + esc(g.name) + '</button>').join('') + '</div>' +
+    '<section class="card" id="ing-detail" aria-live="polite">' + ingDetail(ingPick) + '</section>' +
+    '<p class="small muted">Astuce : sur une étiquette, les ingrédients sont écrits du plus présent au moins présent. « Alcool » en tête de liste, c’est à éviter.</p>' +
+  '</div>';
+}
+
+// ---------- quiz ----------
+let quiz = null;
+function viewQuiz() {
+  if (!quiz) return quizStartHtml();
+  if (quiz.i >= QUIZ.length) return quizEndHtml();
+  const q = QUIZ[quiz.i];
+  const answered = quiz.picked !== null;
+  return '<div class="view" data-view="quiz">' +
+    '<div class="q-top"><span>Question ' + (quiz.i + 1) + ' sur ' + QUIZ.length + '</span><span>Score : ' + quiz.score + '</span></div>' +
+    '<div class="meter" aria-hidden="true"><span style="transform:scaleX(' + (quiz.i / QUIZ.length) + ')"></span></div>' +
+    '<h1 style="font-size:1.35rem" id="q-title" tabindex="-1">' + esc(q.q) + '</h1>' +
+    '<div class="answers" role="group" aria-labelledby="q-title">' +
+      q.a.map((a, j) => { let cls = ''; let mark = ''; let sr = ''; if (answered) { if (j === q.c) { cls = ' correct'; mark = icon('check'); sr = '<span class="sr-only"> (bonne réponse)</span>'; } else if (j === quiz.picked) { cls = ' wrong'; mark = icon('x'); sr = '<span class="sr-only"> (ta réponse, incorrecte)</span>'; } } return '<button type="button" class="answer' + cls + '" data-ans="' + j + '"' + (answered ? ' disabled' : '') + '><span>' + esc(a) + sr + '</span><span class="mark">' + mark + '</span></button>'; }).join('') +
+    '</div>' +
+    (answered ? '<div class="explain" role="status"><strong>' + (quiz.picked === q.c ? 'Bonne réponse !' : 'Pas tout à fait.') + '</strong><p>' + esc(q.why) + '</p>' + srcLine(q.src) + '</div>' +
+    '<button type="button" class="btn block" id="q-next">' + (quiz.i === QUIZ.length - 1 ? 'Voir mon score' : 'Question suivante') + ' ' + icon('right') + '</button>' : '') +
+  '</div>';
+}
+function quizStartHtml() {
+  const best = store.quizBest;
+  return '<div class="view" data-view="quiz">' +
+    '<div class="page-head"><h1>Quiz</h1><p>' + QUIZ.length + ' questions sur le pH, le nettoyage et les rougeurs. Après chaque réponse, une courte explication.</p></div>' +
+    '<section class="card stack center"><span class="ico tint-lilac" style="display:grid;place-items:center;width:64px;height:64px;border-radius:22px">' + icon('quiz') + '</span>' +
+      '<p style="font-weight:750;font-size:1.15rem">' + (best === null ? 'Pas encore de score' : 'Ton record : ' + best + '/' + QUIZ.length) + '</p>' +
+      (store.quizLast !== null ? '<p class="muted small">Dernier essai : ' + store.quizLast + '/' + QUIZ.length + '</p>' : '') +
+      '<button type="button" class="btn" id="q-start">' + icon('play') + ' ' + (best === null ? 'Commencer' : 'Recommencer') + '</button></section></div>';
+}
+function quizEndHtml() {
+  const s = quiz.score;
+  const msg = s === QUIZ.length ? 'Sans faute, bravo !' : s >= QUIZ.length * 0.7 ? 'Très bien !' : 'Continue, relis les sections et réessaie.';
+  return '<div class="view center" data-view="quiz"><h1 tabindex="-1">Résultat</h1><p class="score-big">' + s + '/' + QUIZ.length + '</p><p>' + msg + '</p>' +
+    '<p class="muted">' + (store.quizBest === null ? '' : 'Ton record : ' + store.quizBest + '/' + QUIZ.length) + '</p>' +
+    '<div class="row" style="justify-content:center"><button type="button" class="btn" id="q-start">' + icon('rotate') + ' Refaire le quiz</button><a class="btn secondary" href="#/apprendre">Revoir les sections</a></div></div>';
+}
+
+// ---------- sources ----------
+function usedBy(id) {
+  const out = [];
+  for (const s of SECTIONS) if (s.blocks.some((b) => b.src?.includes(id))) out.push(['#/apprendre/' + s.id, s.title]);
+  if (INGREDIENTS.some((g) => g.src?.includes(id))) out.push(['#/ingredients', 'Lire un ingrédient']);
+  if (QUIZ.some((q) => q.src?.includes(id))) out.push(['#/quiz', 'Quiz']);
+  if (['lambers', 'syndets'].includes(id)) out.push(['#/labo', 'Labo du pH']);
+  if (['aad-wash', 'di-acne'].includes(id)) out.push(['#/guide', 'Nettoyage pas à pas']);
+  return out;
+}
+function viewSources() {
+  return '<div class="view" data-view="sources">' +
+    '<a class="back" href="#/">' + icon('left') + ' Accueil</a>' +
+    '<div class="page-head"><h1>Sources</h1><p>Les informations de cette appli viennent de ces sources. Chaque section renvoie à celles qui l’appuient.</p></div>' +
+    '<ol class="src-list">' + SOURCES.map((s) => '<li class="src-item" id="src-' + s.id + '"><strong class="n">' + esc(s.title) + '</strong>' +
+      '<span class="meta">' + esc(s.org) + ' · ' + esc(s.year) + (s.note ? ' · ' + esc(s.note) : '') + '</span>' +
+      '<a href="' + s.url + '" target="_blank" rel="noopener noreferrer">Ouvrir la source ' + icon('external') + '<span class="sr-only"> (nouvel onglet)</span></a>' +
+      '<div class="used">' + usedBy(s.id).map(([h, t]) => '<a href="' + h + '">' + esc(t) + '</a>').join('') + '</div></li>').join('') + '</ol>' +
+    '<p class="small muted">« s. d. » : la page ne donne pas de date. Les liens ouvrent des sites externes.</p></div>';
+}
+
+function viewAbout() {
+  return '<div class="view" data-view="about">' +
+    '<a class="back" href="#/">' + icon('left') + ' Accueil</a>' +
+    '<div class="page-head"><h1>À propos</h1></div>' + disclaimerBox() +
+    '<section class="card stack"><h2>Confidentialité</h2><p>Aucun compte, aucune publicité, aucun suivi. Ta routine, ta série et tes scores de quiz sont gardés seulement sur cet appareil. Rien n’est envoyé sur Internet.</p><p>Les liens de la page Sources ouvrent des sites externes, seulement si tu les touches.</p></section>' +
+    '<section class="card stack"><h2>Installer l’appli</h2><p>Sur Android (Chrome) : touche le menu ⋮, puis « Ajouter à l’écran d’accueil » ou « Installer l’application ». Sur iPhone (Safari) : touche Partager, puis « Sur l’écran d’accueil ».</p><p>Après la première visite, l’appli fonctionne hors ligne.</p></section>' +
+    '<section class="card stack"><h2>Mes données</h2><button type="button" class="btn secondary" id="reset-data">' + icon('trash') + ' Effacer ma routine et mes scores</button>' +
+      '<div id="reset-confirm" hidden class="stack"><p>Effacer ta routine, ta série et tes scores ? C’est définitif.</p><div class="row"><button type="button" class="btn" id="reset-yes">Oui, effacer</button><button type="button" class="btn secondary" id="reset-no">Annuler</button></div></div></section>' +
+    '<p class="small muted">Ma peau et son pH · version ' + VERSION + ' · PassCool</p></div>';
+}
+
+// ---------- routeur ----------
+const TABS = [
+  ['#/', 'home', 'Accueil', ['home', 'about']],
+  ['#/apprendre', 'book', 'Apprendre', ['learn', 'guide', 'ingredients', 'sources']],
+  ['#/routine', 'list', 'Routine', ['routine']],
+  ['#/quiz', 'quiz', 'Quiz', ['quiz']],
+];
+function parseHash() { const h = location.hash.replace(/^#\/?/, ''); const [a, b] = h.split('/'); return { a: a || '', b: b || '' }; }
+let lastView = '';
+function render() {
+  stopTimerLoop();
+  if (timer.running) { timer.elapsed = timerElapsed(); timer.running = false; }
+  store = load();
+  const { a, b } = parseHash();
+  let html = '';
+  let view = 'home';
+  let title = 'Ma peau et son pH';
+  if (a === 'apprendre') { html = viewLearn(SECTIONS.some((s) => s.id === b) ? b : null); view = 'learn'; title = 'Apprendre'; }
+  else if (a === 'routine') { html = viewRoutine(); view = 'routine'; title = 'Ma routine'; }
+  else if (a === 'quiz') { html = viewQuiz(); view = 'quiz'; title = 'Quiz'; }
+  else if (a === 'guide') { html = guideHtml(); view = 'guide'; title = 'Nettoyage pas à pas'; }
+  else if (a === 'labo') { html = viewLab(); view = 'labo'; title = 'Labo du pH'; }
+  else if (a === 'ingredients') { html = viewIngredients(); view = 'ingredients'; title = 'Lire un ingrédient'; }
+  else if (a === 'sources') { html = viewSources(); view = 'sources'; title = 'Sources'; }
+  else if (a === 'apropos') { html = viewAbout(); view = 'about'; title = 'À propos'; }
+  else { html = viewHome(); }
+  const swap = () => { main.innerHTML = html; };
+  if (lastView && lastView !== view + b && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const vt = document.startViewTransition(swap); vt.ready.catch(() => {}); vt.finished.catch(() => {}); }
+  else swap();
+  lastView = view + b;
+  document.title = view === 'home' ? 'Ma peau et son pH · routine douce pour ados' : title + ' · Ma peau et son pH';
+  $('#tabs').innerHTML = TABS.map(([href, ic, label, group]) => '<a class="tab" href="' + href + '"' + (group.includes(view) ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span></a>').join('');
+  if (view === 'learn' && b) requestAnimationFrame(() => $('#sec-' + b)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  else if (view === 'sources' && b) requestAnimationFrame(() => $('#src-' + b)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  else window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', render);
+
+// ---------- interactions ----------
+main.addEventListener('click', (e) => {
+  const t = e.target.closest('button, a');
+  if (!t) return;
+  if (t.dataset.word) { const [w, d] = WORDS[t.dataset.word]; buzz(); openSheet(w, '<p>' + esc(d) + '</p>', t); return; }
+  if (t.dataset.ing) { const g = INGREDIENTS.find((x) => x.id === t.dataset.ing); buzz(); openSheet(g.name, '<p class="small muted">' + esc(g.aka) + '</p><p>' + esc(g.text) + '</p>' + srcLine(g.src), t); return; }
+  if (t.dataset.ingchip) {
+    ingPick = t.dataset.ingchip; buzz();
+    document.querySelectorAll('[data-ingchip]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.ingchip === ingPick)));
+    $('#ing-detail').innerHTML = ingDetail(ingPick); return;
+  }
+  if (t.id === 'tab-matin' || t.id === 'tab-soir') { routineTab = t.id === 'tab-matin' ? 'matin' : 'soir'; buzz(); main.innerHTML = viewRoutine(); $('#tab-' + routineTab).focus(); return; }
+  if (t.dataset.lab) { const x = LAB.find((y) => y.id === t.dataset.lab); labPick = x.id; labPh = x.ph; buzz(); refreshLab(); announce(x.name + ', pH ' + x.range); return; }
+  if (t.id === 'g-next') { guideStep = Math.min(GUIDE.length - 1, guideStep + 1); buzz(); main.innerHTML = guideHtml(); ($('#g-next') || $('#g-finish'))?.focus(); return; }
+  if (t.id === 'g-prev') { guideStep = Math.max(0, guideStep - 1); buzz(); main.innerHTML = guideHtml(); $('#g-prev').focus(); return; }
+  if (t.id === 'g-finish') { store.guideDone = (store.guideDone || 0) + 1; save(); buzz([10, 50, 10]); guideStep = 0; timer = { running: false, elapsed: 0, start: 0, raf: 0, buzzed: false }; location.hash = '#/routine'; return; }
+  if (t.id === 't-toggle') {
+    if (timer.running) { timer.elapsed = timerElapsed(); timer.running = false; stopTimerLoop(); }
+    else { if (timer.elapsed >= 30) { timer.elapsed = 0; timer.buzzed = false; } timer.start = performance.now(); timer.running = true; }
+    buzz(); main.innerHTML = guideHtml(); $('#t-toggle').focus();
+    if (timer.running) timer.raf = requestAnimationFrame(tickTimer);
+    return;
+  }
+  if (t.id === 't-reset') { stopTimerLoop(); timer = { running: false, elapsed: 0, start: 0, raf: 0, buzzed: false }; buzz(); main.innerHTML = guideHtml(); $('#t-toggle').focus(); return; }
+  if (t.id === 'q-start') { quiz = { i: 0, score: 0, picked: null }; buzz(); main.innerHTML = viewQuiz(); $('#q-title')?.focus(); return; }
+  if (t.dataset.ans !== undefined && quiz && quiz.picked === null) {
+    const q = QUIZ[quiz.i];
+    quiz.picked = Number(t.dataset.ans);
+    if (quiz.picked === q.c) quiz.score++;
+    buzz(quiz.picked === q.c ? 10 : [10, 40, 10]);
+    main.innerHTML = viewQuiz();
+    $('#q-next')?.focus();
+    return;
+  }
+  if (t.id === 'q-next') {
+    quiz.i++; quiz.picked = null;
+    if (quiz.i >= QUIZ.length) { store.quizLast = quiz.score; store.quizBest = Math.max(store.quizBest ?? 0, quiz.score); save(); buzz([10, 50, 10]); }
+    main.innerHTML = viewQuiz();
+    ($('#q-title') || $('h1', main))?.focus();
+    return;
+  }
+  if (t.id === 'reset-data') { $('#reset-confirm').hidden = false; $('#reset-yes').focus(); return; }
+  if (t.id === 'reset-no') { $('#reset-confirm').hidden = true; $('#reset-data').focus(); return; }
+  if (t.id === 'reset-yes') { store = { days: {}, quizBest: null, quizLast: null, guideDone: 0 }; save(); buzz(); main.innerHTML = viewAbout(); announce('Données effacées.'); return; }
+});
+main.addEventListener('change', (e) => {
+  const c = e.target.closest('input[data-step]');
+  if (!c) return;
+  const d = dayState();
+  d[c.dataset.step] = c.checked;
+  save(); buzz();
+  const n = doneCount();
+  $('#ring-slot').innerHTML = ringHtml(n, allIds.length);
+  $('#routine-status').textContent = n === allIds.length ? 'Bravo, routine complète !' : pl(n, 'étape') + ' sur ' + allIds.length + ' aujourd’hui';
+  $('#streak-line').innerHTML = icon('flame') + ' ' + streakText();
+  $('#week').innerHTML = weekHtml();
+});
+main.addEventListener('input', (e) => {
+  if (e.target.id !== 'lab-range') return;
+  labPh = Math.round(Number(e.target.value) * 10) / 10;
+  refreshLab();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}

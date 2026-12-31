@@ -1,0 +1,89 @@
+// Contrôle statique de « Ma peau et son pH ». Usage : node tests/check.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import { SOURCES, SECTIONS, QUIZ, ROUTINE, GUIDE, LAB, INGREDIENTS, WORDS } from '../js/data.js';
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('ÉCHEC ' + m); } };
+
+const data = rd('js/data.js');
+const app = rd('js/app.js');
+const html = rd('index.html');
+const all = data + app + html;
+
+// 1. contenu demandé présent
+const required = [
+  'généralement entre 4,5 et 5,5', 'manteau acide, ou film hydrolipidique',
+  'protège contre les bactéries', 'maintient la barrière cutanée', 'limite les irritations',
+  'savons classiques (pH 9-10)', 'favorise les rougeurs', 'plus de sébum', 'plus sensible et plus réactive',
+  'eau tiède uniquement', 'jamais chaude', 'pH physiologique (proche de 5-5,5)', 'sans savon (syndet)',
+  'petite quantité', '20 à 30 s', 'Tamponne', 'Le soir, c’est essentiel', 'Maximum 2 fois par jour',
+  'Les savons basiques', 'Les gommages agressifs', 'L’eau chaude', 'très parfumés', 'Le sur-nettoyage',
+  'même si ta peau est grasse', 'non comédogène', 'niacinamide (2-5 %)', 'céramides', 'glycérine', 'acide hyaluronique', 'panthénol',
+  'protection solaire chaque jour', 'minérale si ta peau est sensible', 'Ne touche pas et ne presse pas tes boutons',
+  'Introduis un produit à la fois', 'taies d’oreiller régulièrement',
+  'Crème ou gel hydratant léger', 'Crème solaire le matin',
+  'CeraVe', 'Toleriane, Effaclar doux, Cicaplast', 'Avène', 'Bioderma', 'Cetaphil',
+  '« pH physiologique », « sans savon », « peaux sensibles »',
+  'Pas un avis médical.', 'dermatologue (ou un médecin ou un pharmacien)',
+];
+for (const r of required) ok(all.includes(r), 'contenu manquant : ' + r);
+ok(SECTIONS.length === 4, '4 sections Apprendre');
+ok((app.match(/disclaimerBox\(\)/g) || []).length >= 3, 'avertissement sur l’accueil, Apprendre et À propos');
+
+// 2. quiz
+ok(QUIZ.length >= 10, 'au moins 10 questions');
+QUIZ.forEach((q, i) => {
+  ok(Array.isArray(q.a) && q.a.length >= 2, 'question ' + i + ' : réponses');
+  ok(Number.isInteger(q.c) && q.c >= 0 && q.c < q.a.length, 'question ' + i + ' : bonne réponse valide');
+  ok(typeof q.why === 'string' && q.why.length > 10, 'question ' + i + ' : explication');
+  ok(new Set(q.a).size === q.a.length, 'question ' + i + ' : réponses distinctes');
+});
+
+// 3. sources
+ok(SOURCES.length >= 8, 'sources listées');
+const ids = new Set(SOURCES.map((s) => s.id));
+for (const s of SOURCES) {
+  ok(/^https:\/\//.test(s.url), 'lien https : ' + s.id);
+  ok(s.title && s.org && s.year, 'titre, organisme, année : ' + s.id);
+  ok(!/cochrane/i.test(s.title + s.org + s.url), 'pas de Cochrane : ' + s.id);
+}
+for (const s of SECTIONS) {
+  ok(s.blocks.some((b) => b.src && b.src.length), 'section ' + s.id + ' reliée à une source');
+  for (const b of s.blocks) for (const id of b.src || []) ok(ids.has(id), 'source inconnue ' + id);
+  for (const w of s.words || []) ok(WORDS[w], 'mot inconnu ' + w);
+}
+for (const q of QUIZ) for (const id of q.src || []) ok(ids.has(id), 'source quiz inconnue ' + id);
+for (const g of INGREDIENTS) for (const id of g.src || []) ok(ids.has(id), 'source ingrédient inconnue ' + id);
+
+// 4. routine, guide, labo
+ok(ROUTINE.matin.length === 3 && ROUTINE.soir.length === 2, 'routine matin 3 / soir 2');
+ok(ROUTINE.matin.filter((x) => x.optional).length === 1, 'nettoyant du matin optionnel');
+ok(GUIDE.length === 6 && GUIDE.filter((g) => g.timer).length === 1, 'guide 6 étapes, 1 minuteur');
+ok(LAB.length === 4, 'labo : 4 produits');
+ok(app.includes("localStorage.setItem(KEY"), 'sauvegarde locale');
+ok(app.includes('navigator.vibrate?.('), 'retour haptique');
+
+// 5. service worker : précache = fichiers publiés
+const sw = rd('sw.js');
+const shell = [...sw.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+const skip = new Set(['sw.js', 'README.md', 'fonts/OFL.txt', 'icons/maskable.svg', 'strings/en.json', '.gitignore']);
+const files = [];
+(function walk(d) { for (const f of fs.readdirSync(path.join(root, d))) { const rel = path.join(d, f); if (fs.statSync(path.join(root, rel)).isDirectory()) { if (!['tests', 'tools', 'sources-notes', 'node_modules', '.git'].includes(f)) walk(rel); } else if (!skip.has(rel)) files.push(rel); } })('');
+const listed = new Set(shell.map((u) => (u === './' ? 'index.html' : u)));
+for (const f of files) ok(listed.has(f), 'fichier absent du précache : ' + f);
+for (const u of listed) ok(fs.existsSync(path.join(root, u)), 'précache vers un fichier absent : ' + u);
+
+// 6. PWA, partage, confidentialité
+const man = JSON.parse(rd('manifest.webmanifest'));
+ok(man.display === 'standalone' && man.icons.some((i) => i.sizes === '192x192') && man.icons.some((i) => i.sizes === '512x512') && man.icons.some((i) => i.purpose === 'maskable'), 'manifeste complet');
+for (const m of ['og:title', 'og:image', 'twitter:card" content="summary_large_image', 'og-card.png']) ok(html.includes(m), 'balise ' + m);
+ok(/<html lang="fr">/.test(html), 'lang=fr');
+ok(!/https?:\/\/(?!passcool17\.github\.io)/.test(html.replace(/<noscript>[\s\S]*?<\/noscript>/, '')), 'aucune ressource externe dans index.html');
+ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(app), 'aucun envoi réseau dans app.js');
+const ext = [...all.matchAll(/(?:src|href)="(https?:[^"]+)"/g)].map((m) => m[1]).filter((u) => !u.startsWith('https://passcool17.github.io/'));
+ok(ext.length === 0, 'ressources externes : ' + ext.join(', '));
+
+console.log(pass + ' réussis, ' + fail + ' échecs');
+process.exit(fail ? 1 : 0);
