@@ -2,7 +2,7 @@
 
 **Lien : https://passcool17.github.io/peau-ph-ado/**
 
-Application web mobile (PWA) éducative en français, pour une fille de 13 ans : le pH de la peau, le nettoyage doux du visage et la prévention des rougeurs. Pensée pour le Samsung Galaxy S20 FE (412×915), installable, fonctionne hors ligne après la première visite. **Pas un avis médical** : l’avertissement est sur l’accueil, dans Apprendre, dans Au naturel et dans À propos.
+Application web mobile (PWA) éducative en français, pour les ados de 13 ans : le pH de la peau, le nettoyage doux du visage et la prévention des rougeurs. Pensée pour le Samsung Galaxy S20 FE (412×915), installable, fonctionne hors ligne après la première visite. **Pas un avis médical** : l’avertissement est sur l’accueil, dans Apprendre, dans Au naturel, dans Mon nettoyant et dans À propos.
 
 ## État
 
@@ -17,10 +17,11 @@ Version **1.1.0** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape 
 - **Nettoyage pas à pas** : 6 étapes, avec un minuteur de massage (objectif 20 à 30 s) et une légère vibration.
 - **Labo du pH** : échelle de 0 à 14 avec curseur ; on dépose peau saine (4,5-5,5), nettoyant syndet (≈ 5-5,5), eau (≈ 7), jus de citron (≈ 2), bicarbonate de soude (≈ 8,3) ou savon classique (≈ 9-10), et le visage illustré change (calme, à surveiller, rougeurs et barrière fragilisée).
 - **Lire un ingrédient** : niacinamide (2-5 %), céramides, glycérine, acide hyaluronique, panthénol.
-- **Quiz** : 13 questions (dont 3 sur les soins naturels), explication après chaque réponse, record gardé.
+- **Mon nettoyant** (depuis Accueil, Apprendre et Routine) : analyse de Bioderma Atoderm Gel douche, 23 ingrédients à toucher (rôle, explication, OK ou attention), comparaison avec Sensibio Gel moussant et CeraVe Nettoyant hydratant, guide « Je le garde ou je change ? ». Prix indicatif, aucun lien d’achat.
+- **Quiz** : 17 questions (dont 3 sur les soins naturels et 4 sur le nettoyant), explication après chaque réponse, record gardé.
 - **Sources** : tableau des sources (titre, organisme, année, lien) et pages qui les utilisent.
 - **À propos** : avertissement, confidentialité, installation, effacement des données (avec confirmation).
-- PWA : manifeste, icônes 180, 192, 512 et maskable, service worker manuel versionné (cache `peau-ph-ado-1.1.0`).
+- PWA : manifeste, icônes 180, 192, 512 et maskable, service worker manuel versionné (cache `peau-ph-ado-1.1.0-r2`).
 - Balises Open Graph et Twitter Card (`summary_large_image`) avec `og-card.png` 1200×630.
 
 ## Sources
@@ -54,8 +55,19 @@ Version **1.1.0** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape 
 | 25 | Apple cider vinegar soaks [0.5%] as a treatment for atopic dermatitis do not improve skin barrier integrity (Luu et coll.) | Pediatric Dermatology | 2019 |
 | 26 | Tea Tree Oil: Usefulness and Safety | NCCIH, National Institutes of Health (États-Unis) | 2025 |
 | 27 | Garlic | DermNet | 2023 |
+| 28 | Atoderm Gel douche | Bioderma France | s. d. |
+| 29 | Atoderm gel lavant douceur corps-visage-mains 200 ml | Pharmacie Randanne | 2026 |
+| 30 | Atoderm Gel douche | Bioderma | Loshen & Crem | s. d. |
+| 31 | Atoderm Gel douche 500 ml | IrisFarma | s. d. |
+| 32 | Sensibio Gel moussant | Bioderma Canada | s. d. |
+| 33 | Bioderma : Sensibio Gel Moussant | BeautySense Canada | s. d. |
+| 34 | Sensibio Gel moussant | Jean Coutu | 2026 |
+| 35 | Bioderma Sébium Gel moussant | BeautySense Canada | s. d. |
+| 36 | Nettoyant hydratant | CeraVe Canada | s. d. |
+| 37 | Fragrance allergy | DermNet | 2023 |
+| 38 | Profile of irritant patch testing with detergents: sodium lauryl sulfate, sodium laureth sulfate and alkyl polyglucoside (Löffler, Happle) | Contact Dermatitis | 2003 |
 
-Les liens des sources PubMed mènent aux résumés servis par NCBI E-utilities, parce que PubMed et l’éditeur répondent 403 aux vérifications automatiques. Phrases gardées sans source propre : « Introduis un produit à la fois », les rôles de la niacinamide, de la glycérine et du panthénol, et la liste d’exemples de produits. Au naturel : recettes maison (doses et durée des masques), thé vert, concombre, pH du citron, dentifrice, sommeil, boire de l’eau, respiration, nettoyage du téléphone et allergies alimentaires.
+Les liens des sources PubMed mènent aux résumés servis par NCBI E-utilities, parce que PubMed et l’éditeur répondent 403 aux vérifications automatiques. Phrases gardées sans source propre : « Introduis un produit à la fois », les rôles de la niacinamide, de la glycérine et du panthénol, et la liste d’exemples de produits. Au naturel : recettes maison (doses et durée des masques), thé vert, concombre, pH du citron, dentifrice, sommeil, boire de l’eau, respiration, nettoyage du téléphone et allergies alimentaires. Mon nettoyant : prix Jean Coutu non revérifié (403), rôle général des ingrédients secondaires, utilisation une fois par jour en hiver.
 
 ## Tests
 

@@ -1,7 +1,7 @@
 // Contrôle statique de « Ma peau et son pH ». Usage : node tests/check.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { VERSION, NATURAL, SORT, NATURAL_ROUTINE, SOURCES, SECTIONS, QUIZ, ROUTINE, GUIDE, LAB, INGREDIENTS, WORDS } from '../js/data.js';
+import { INCI, COMPARE, COMPARE_PRODUCTS, DECISION_Q, PRODUCT_BLOCKS, VERSION, NATURAL, SORT, NATURAL_ROUTINE, SOURCES, SECTIONS, QUIZ, ROUTINE, GUIDE, LAB, INGREDIENTS, WORDS } from '../js/data.js';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let pass = 0, fail = 0;
@@ -83,12 +83,32 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   ok(new Set(SORT.map((c) => c.id)).size === SORT.length && SORT.every((c) => typeof c.good === 'boolean' && c.why.length > 10), 'tri naturel : cartes valides');
   ok(NATURAL_ROUTINE.length >= 3, 'checklist naturelle');
   ok(LAB.find((x) => x.id === 'lemon')?.ph === 2 && LAB.find((x) => x.id === 'bicarb')?.ph === 8.3, 'labo : citron et bicarbonate');
-  ok(QUIZ.length === 13, 'quiz : 10 questions + 3 au naturel');
+  ok(QUIZ.length === 17, 'quiz : 10 questions + 3 au naturel + 4 sur le nettoyant');
   ok(app.includes("['#/naturel', 'leaf', 'Au naturel', ['natural']]"), 'onglet Au naturel dans la navigation');
   const vn = app.slice(app.indexOf('function viewNatural()'), app.indexOf('function natStatus'));
   ok(vn.includes('disclaimerBox()'), 'avertissement sur Au naturel');
   ok(/\.tabs\s*\{[^}]*repeat\(5,/.test(rd('css/style.css')), 'navigation sur 5 colonnes');
   ok(VERSION === '1.1.0' && rd('sw.js').includes("const VERSION = '" + VERSION + "';") && rd('README.md').includes('Version **' + VERSION + '**'), 'version 1.1.0 identique partout');
+}
+
+
+// v1.1.0 : analyse du nettoyant
+{
+  const expected = 'Aqua/Water/Eau, Sodium Laureth Sulfate, Coco-Betaine, Sodium Lauroyl Sarcosinate, Glycerin, Methylpropanediol, Sodium Chloride, Coco-Glucoside, Glyceryl Oleate, Disodium EDTA, Citric Acid, Capryloyl Glycine, Copper Sulfate, Xylitylglucoside, Anhydroxylitol, Xylitol, Niacinamide, Fructooligosaccharides, Mannitol, Tocopherol, Hydrogenated Palm Glycerides Citrate, Rhamnose, Fragrance (Parfum)'.split(', ');
+  ok(JSON.stringify(INCI.map((g) => g.inci)) === JSON.stringify(expected), 'Mon nettoyant : 23 ingrédients dans l’ordre');
+  ok(INCI.every((g) => g.role && g.text.length > 15 && ['ok', 'attention'].includes(g.flag)), 'Mon nettoyant : explication, rôle et repère pour chaque ingrédient');
+  ok(INCI.filter((g) => g.flag === 'attention').map((g) => g.inci).join('|') === 'Sodium Laureth Sulfate|Fragrance (Parfum)', 'Mon nettoyant : SLES et parfum à surveiller');
+  for (const x of [...INCI, ...PRODUCT_BLOCKS]) for (const id of x.src || []) ok(ids.has(id), 'source Mon nettoyant inconnue ' + id);
+  ok(COMPARE_PRODUCTS.length === 3 && COMPARE.length === 5 && COMPARE.every((r) => r.length === 4), 'comparaison : 3 produits, 5 critères');
+  ok(DECISION_Q.map((q) => q.id).join('|') === 'comfort|irrit|dry|acne', 'guide de décision : 4 questions');
+  const pv = app.slice(app.indexOf('function viewProduct()'), app.indexOf('function productClick'));
+  ok(pv.includes('bon nettoyant, mais pas le meilleur choix pour un visage qui rougit facilement'), 'verdict du nettoyant');
+  ok(pv.includes('disclaimerBox()'), 'avertissement sur Mon nettoyant');
+  const prod = rd('js/product.js') + pv;
+  ok(!/pH\s*(≈|=|de|est de)?\s*\d/i.test(prod), 'aucun pH exact inventé pour Atoderm');
+  ok(prod.includes('Prix indicatif'), 'prix indiqué comme indicatif');
+  ok(!/<a [^>]*href="https?:/.test(pv), 'aucun lien d’achat dans Mon nettoyant');
+  ok(!/Pascal|Coulombe/i.test(rd('js/product.js') + rd('js/natural.js') + app + html + data), 'aucun prénom ni détail personnel dans l’appli');
 }
 
 // 5. service worker : précache = fichiers publiés

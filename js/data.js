@@ -1,5 +1,7 @@
 // Contenu de l'appli. Les textes visibles sont ici (français).
 import { NATURAL_SOURCES, NATURAL_QUIZ } from './natural.js';
+import { PRODUCT_SOURCES, PRODUCT_QUIZ } from './product.js';
+export { INCI, COMPARE, COMPARE_PRODUCTS, DECISION_Q, PRODUCT_BLOCKS } from './product.js';
 export { NATURAL, SORT, NATURAL_ROUTINE } from './natural.js';
 export const VERSION = '1.1.0';
 
@@ -18,7 +20,7 @@ export const SOURCES = [
   { id: 'hc-sun', title: 'Sunscreens (Les écrans solaires)', org: 'Santé Canada', year: '2026', url: 'https://www.canada.ca/en/health-canada/services/sun-safety/sunscreens.html', note: '' },
 ];
 
-SOURCES.push(...NATURAL_SOURCES);
+SOURCES.push(...NATURAL_SOURCES, ...PRODUCT_SOURCES);
 
 // Sections « Apprendre ». Chaque bloc : type p (paragraphe), list, avoid, steps, callout.
 export const SECTIONS = [
@@ -44,6 +46,7 @@ export const SECTIONS = [
         'Rince, puis tamponne (ne frotte pas).',
       ], src: ['aad-wash', 'di-acne'] },
       { h: 'À quelle fréquence ?', type: 'p', text: 'Le soir, c’est essentiel. Le matin, c’est optionnel. Maximum 2 fois par jour.', src: ['di-mythes', 'cda'] },
+      { h: 'Et les gels douche ?', type: 'p', text: 'Tous les gels douche ne se ressemblent pas. Certains gels sans savon, comme Bioderma Atoderm Gel douche, sont faits pour le visage et le corps. Si ta peau rougit facilement, regarde aussi s’ils contiennent du parfum.', src: ['bio-atoderm', 'fragrance'] },
       { h: 'À éviter', type: 'avoid', items: ['Les savons basiques', 'Les gommages agressifs', 'L’eau chaude', 'Les produits très parfumés ou avec de l’alcool en tête de liste', 'Le sur-nettoyage'], src: ['aad-acne', 'di-mythes'] },
     ],
     words: ['syndet', 'physiologique'],
@@ -135,4 +138,4 @@ export const QUIZ = [
   { q: 'À quel moment de la routine met-on la crème solaire ?', a: ['Le matin', 'Le soir, avant de dormir', 'Seulement à la plage'], c: 0, why: 'La routine de base : nettoyant doux, hydratant léger, puis crème solaire le matin.' },
 ];
 
-QUIZ.push(...NATURAL_QUIZ);
+QUIZ.push(...NATURAL_QUIZ, ...PRODUCT_QUIZ);

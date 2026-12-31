@@ -1,8 +1,8 @@
 // Service worker de « Ma peau et son pH ». Change VERSION à chaque publication.
 const VERSION = '1.1.0';
-const CACHE = 'peau-ph-ado-' + VERSION;
+const CACHE = 'peau-ph-ado-' + VERSION + '-r2'; // r2 : analyse du nettoyant ajoutée à la même version 1.1.0
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/data.js', 'js/natural.js',
+  './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/data.js', 'js/natural.js', 'js/product.js',
   'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'og-card.png',
 ];

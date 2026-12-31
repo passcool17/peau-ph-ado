@@ -23,7 +23,7 @@ async function open(opts = {}) {
   return { ctx, p, errs, bad, ext };
 }
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/naturel', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos'];
+const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/naturel', '#/nettoyant', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos'];
 
 // --- portrait 412x915 : toutes les vues ---
 const { ctx, p, errs, bad, ext } = await open();
@@ -186,6 +186,68 @@ ok((await p.$eval('main', (e) => e.textContent)).includes('Ton ancien record : 8
 await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('peau.v1')); s.quizBest = null; s.quizLast = null; delete s.quizLegacy; localStorage.setItem('peau.v1', JSON.stringify(s)); });
 await p.reload({ waitUntil: 'networkidle' });
 
+// --- v1.1.0 : Mon nettoyant ---
+await p.goto(base + '#/', { waitUntil: 'networkidle' });
+await p.click('.tile[href="#/nettoyant"]');
+await p.waitForSelector('[data-view="product"]'); await p.waitForTimeout(700);
+ok((await p.$eval('#tabs [aria-current="page"]', (e) => e.textContent.trim())) === 'Apprendre', 'Mon nettoyant accessible depuis l’accueil');
+ok((await p.$eval('.verdict', (e) => e.textContent)).includes('bon nettoyant, mais pas le meilleur choix'), 'Mon nettoyant : verdict');
+await p.screenshot({ path: OUT + tag + '-nettoyant-accueil.png' });
+const { INCI } = await import('../js/data.js');
+ok((await p.$$('[data-inci]')).length === 23, 'Mon nettoyant : 23 ingrédients affichés');
+let inciOk = true;
+for (let i = 0; i < INCI.length; i++) {
+  await p.click('[data-inci="' + i + '"]');
+  const txt = await p.$eval('#sheet', (d) => d.open ? d.textContent : '');
+  const g = INCI[i];
+  if (!txt.includes(g.inci) || !txt.includes(g.role) || !txt.includes(g.text) || !txt.includes(g.flag === 'ok' ? 'OK' : 'Attention')) inciOk = false;
+  if (i === 22) { await p.waitForTimeout(450); await p.screenshot({ path: OUT + tag + '-nettoyant-ingredient.png' }); }
+  await p.keyboard.press('Escape');
+}
+ok(inciOk, 'Mon nettoyant : chaque ingrédient ouvre son explication');
+await p.click('[data-inci-filter="attention"]');
+ok((await p.$$('[data-inci]')).length === 2, 'Mon nettoyant : filtre Attention');
+await p.click('[data-inci-filter="all"]');
+ok((await p.$$('[data-inci]')).length === 23, 'Mon nettoyant : retour à tous les ingrédients');
+const cmp = await p.$$eval('.cmp tbody tr', (rs) => rs.map((r) => r.textContent));
+ok(cmp.length === 5 && cmp.some((r) => r.includes('Sulfate SLES')) && (await p.$$('#compare a[href^="http"]')).length === 0, 'Mon nettoyant : tableau comparatif sans lien d’achat');
+await p.locator('#compare').evaluate((e) => e.scrollIntoView({ block: 'start', behavior: 'instant' }));
+await p.waitForTimeout(300);
+await p.screenshot({ path: OUT + tag + '-nettoyant-comparaison.png' });
+
+async function decide(answers) {
+  for (const a of answers) await p.click('[data-dec="' + a + '"]');
+  return p.$eval('#dec-result', (e) => ({ id: e.dataset.result, text: e.textContent }));
+}
+let dec = await decide(['yes', 'no', 'no', 'no']);
+ok(dec.id === 'keep' && dec.text.includes('une fois par jour'), 'décision : garder si confortable');
+await p.click('[data-dec-reset]');
+await p.click('[data-dec="yes"]');
+await p.click('[data-dec-back]');
+ok((await p.$eval('#decision', (e) => e.textContent)).includes('Question 1 sur 4'), 'décision : retour à la question précédente');
+dec = await decide(['yes', 'yes', 'no', 'yes']);
+ok(dec.id === 'sensibio' && dec.text.includes('Prix indicatif') && dec.text.includes('Sébium'), 'décision : rougeurs et boutons, Sensibio et prix indicatif');
+await p.locator('#decision').screenshot({ path: OUT + tag + '-nettoyant-decision.png' });
+await p.click('[data-dec-reset]');
+dec = await decide(['yes', 'no', 'yes', 'no']);
+ok(dec.id === 'cerave' && dec.text.includes('CeraVe Nettoyant hydratant'), 'décision : peau sèche, CeraVe');
+await p.click('[data-dec-reset]');
+dec = await decide(['no', 'no', 'yes', 'no']);
+ok(dec.id === 'sensibio' && dec.text.includes('CeraVe'), 'décision : inconfort et peau sèche');
+await p.click('[data-dec-reset]');
+
+for (const from of ['#/apprendre', '#/routine']) {
+  await p.goto(base + from, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(400);
+  ok(!!(await p.$('main a[href="#/nettoyant"]')), 'lien vers Mon nettoyant depuis ' + from);
+}
+await p.goto(base + '#/quiz', { waitUntil: 'networkidle' });
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('peau.v1')); s.quizBest = 11; s.quizLast = 10; s.quizTotal = 13; localStorage.setItem('peau.v1', JSON.stringify(s)); });
+await p.reload({ waitUntil: 'networkidle' });
+ok((await p.$eval('main', (e) => e.textContent)).includes('Ton ancien record : 11/13'), 'score du quiz de 13 questions conservé sur 13');
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('peau.v1')); s.quizBest = null; s.quizLast = null; delete s.quizLegacy; delete s.quizTotal; localStorage.setItem('peau.v1', JSON.stringify(s)); });
+await p.reload({ waitUntil: 'networkidle' });
+
 // quiz complet
 await p.goto(base + '#/quiz', { waitUntil: 'networkidle' });
 await p.click('#q-start');
@@ -197,17 +259,17 @@ for (let i = 0; i < QUIZ.length; i++) {
   await p.click('#q-next');
 }
 const score = await p.$eval('.score-big', (e) => e.textContent);
-ok(score === '12/13', 'score du quiz ' + score);
+ok(score === '16/17', 'score du quiz ' + score);
 await p.screenshot({ path: OUT + tag + '-quiz-resultat.png' });
 await p.reload({ waitUntil: 'networkidle' });
-ok(/record : 12\/13/.test(await p.$eval('main', (e) => e.textContent)), 'record gardé après rechargement');
+ok(/record : 16\/17/.test(await p.$eval('main', (e) => e.textContent)), 'record gardé après rechargement');
 
 // service worker + hors ligne
 await p.goto(base, { waitUntil: 'networkidle' });
 const swState = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
-ok(swState.keys.includes('peau-ph-ado-1.1.0'), 'service worker installé, cache ' + swState.keys.join(','));
+ok(swState.keys.includes('peau-ph-ado-1.1.0-r2'), 'service worker installé, cache ' + swState.keys.join(','));
 await ctx.setOffline(true);
-for (const r of ['#/', '#/naturel', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources']) {
+for (const r of ['#/', '#/naturel', '#/nettoyant', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources']) {
   await p.goto(base + r, { waitUntil: 'load' }).catch(() => {});
   await p.reload({ waitUntil: 'load' }).catch(() => {});
   ok((await p.$$eval('h1', (h) => h.length)) === 1, 'hors ligne ' + r);

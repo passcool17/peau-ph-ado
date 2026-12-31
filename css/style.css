@@ -361,3 +361,37 @@ details.sec:not([open])::details-content { block-size: 0; }
 /* Le bouton pleine largeur garde son texte et son icône sur la même ligne. */
 .btn.block { display: flex; }
 .sort-actions .btn { flex-direction: column; gap: 2px; padding-block: 8px; border-radius: var(--r-m); font-size: .95rem; }
+
+/* mon nettoyant */
+.prod-link { text-decoration: none; color: inherit; }
+.prod-hero { padding: var(--s-4); border-radius: var(--r-l); background: var(--sky); box-shadow: var(--shadow); }
+.prod-top { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 8px; align-items: center; }
+.prod-art { width: 88px; height: 110px; }
+.verdict { padding: 12px 14px; border-radius: var(--r-s); background: var(--card); }
+.inci-list { list-style: none; display: grid; gap: 8px; }
+.inci-item { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--card); text-align: start; cursor: pointer; transition: transform .18s var(--spring); }
+.inci-item:active { transform: scale(.98); }
+.inci-item.attention { border-color: #d9b977; background: var(--warn-soft); }
+.inci-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: .96rem; line-height: 1.3; }
+.inci-flag { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 3px 9px; border-radius: 999px; font-size: .82rem; font-weight: 700; }
+.inci-flag svg.i { width: 15px; height: 15px; }
+.inci-flag.ok { background: var(--good-soft); color: var(--good); }
+.inci-flag.attention { background: var(--card); color: var(--warn); }
+[data-inci-filter][aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.cmp-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-s); }
+.cmp { width: 100%; min-width: 540px; border-collapse: separate; border-spacing: 0; font-size: .9rem; line-height: 1.3; }
+.cmp th, .cmp td { padding: 10px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.cmp tbody tr:last-child > * { border-bottom: 0; }
+.cmp thead th { background: var(--sky); font-weight: 750; }
+.cmp thead th span { display: block; font-weight: 500; font-size: .78rem; color: var(--ink-2); }
+.cmp tr > :first-child { position: sticky; left: 0; width: 88px; background: var(--bg-2); font-weight: 700; }
+.dec-q { font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
+.dec-result { padding: 14px; border-radius: var(--r-m); background: var(--mint); }
+#compare-title:focus:not(:focus-visible), #dec-title:focus:not(:focus-visible) { outline: none; }
+@media (max-width: 359px) { .prod-top { grid-template-columns: minmax(0, 1fr); } .prod-art { display: none; } }
+
+@media (min-width: 360px) {
+  .cmp { min-width: 0; table-layout: fixed; font-size: .82rem; overflow-wrap: normal; }
+  .cmp th, .cmp td { padding: 9px 5px; }
+  .cmp tr > :first-child { width: 72px; padding-left: 7px; }
+}

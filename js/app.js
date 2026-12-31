@@ -1,4 +1,5 @@
 import { VERSION, SOURCES, SECTIONS, WORDS, INGREDIENTS, GUIDE, ROUTINE, LAB, QUIZ, NATURAL, SORT, NATURAL_ROUTINE } from './data.js';
+import { INCI, COMPARE, COMPARE_PRODUCTS, COMPARE_SRC, DECISION_Q, PRODUCT_BLOCKS, PRICE, PRODUCT_SOURCES } from './product.js';
 
 // ---------- icônes (style Lucide, SVG local) ----------
 const P = {
@@ -60,7 +61,7 @@ const shiftDay = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); ret
 function load() {
   try {
     const s = { days: {}, quizBest: null, quizLast: null, guideDone: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
-    if (!s.quizTotal && (s.quizBest !== null || s.quizLast !== null)) { s.quizLegacy = { best: s.quizBest, total: 10 }; s.quizBest = null; s.quizLast = null; s.quizTotal = QUIZ.length; }
+    if (s.quizTotal !== QUIZ.length && (s.quizBest !== null || s.quizLast !== null)) { s.quizLegacy = { best: s.quizBest, total: s.quizTotal || 10 }; s.quizBest = null; s.quizLast = null; s.quizTotal = QUIZ.length; }
     return s;
   }
   catch { return { days: {}, quizBest: null, quizLast: null, guideDone: 0 }; }
@@ -129,6 +130,7 @@ function viewHome() {
   const cards = [
     ['#/apprendre/ph', 'droplet', 'mint', 'Le pH de la peau', 'Le manteau acide, expliqué simplement'],
     ['#/guide', 'wash', 'sky', 'Nettoyer ton visage', 'Pas à pas, avec un minuteur'],
+    ['#/nettoyant', 'flask', 'sky', 'Mon nettoyant', 'Analyse de l’étiquette et conseils'],
     ['#/labo', 'flask', 'lilac', 'Labo du pH', 'Dépose un produit et observe ta peau'],
     ['#/apprendre/rougeurs', 'shield', 'rose', 'Prévenir les rougeurs', 'Des habitudes douces qui aident'],
     ['#/ingredients', 'sparkles', 'peach', 'Lire un ingrédient', 'Niacinamide, céramides et compagnie'],
@@ -179,6 +181,7 @@ function viewLearn(openId) {
           (s.cta ? '<a class="btn secondary" href="' + s.cta.href + '">' + esc(s.cta.label) + ' ' + icon('right') + '</a>' : '') +
         '</div></details>').join('') +
     '</div>' +
+    '<a class="card row between prod-link" href="#/nettoyant"><span><strong>Analyser un nettoyant</strong><br><span class="small muted">Bioderma Atoderm Gel douche : ingrédients, comparaison et conseils</span></span>' + icon('right') + '</a>' +
     '<a class="card row between" href="#/routine" style="text-decoration:none;color:inherit"><span><strong>Passer à la pratique</strong><br><span class="small muted">Coche ta routine du matin et du soir</span></span>' + icon('right') + '</a>' +
     disclaimerBox() +
   '</div>';
@@ -214,6 +217,7 @@ function viewRoutine() {
       '<button type="button" role="tab" id="tab-soir" aria-controls="panel-routine" aria-selected="' + (routineTab === 'soir') + '">' + icon('moon') + ' Soir</button></div>' +
     '<div id="panel-routine" role="tabpanel" aria-labelledby="tab-' + routineTab + '">' + checksHtml(routineTab) + '</div>' +
     '<p class="small muted">' + (routineTab === 'matin' ? 'Le matin : le nettoyant est optionnel. La crème solaire, elle, se met chaque matin.' : 'Le soir : le nettoyage est essentiel.') + '</p>' +
+    '<a class="card row between prod-link" href="#/nettoyant"><span><strong>Analyser un nettoyant</strong><br><span class="small muted">Bioderma Atoderm Gel douche : ingrédients, comparaison et conseils</span></span>' + icon('right') + '</a>' +
     '<a class="btn secondary" href="#/naturel">' + icon('leaf') + ' Voir la routine au naturel</a>' +
     '<section class="card stack"><h2>Mes 7 derniers jours</h2><div class="row" style="justify-content:space-between" id="week">' + weekHtml() + '</div></section>' +
     '<a class="btn secondary" href="#/guide">' + icon('timer') + ' Guide du nettoyage pas à pas</a>' +
@@ -415,6 +419,144 @@ main.addEventListener('change', (e) => {
   announce(natStatus(n));
 });
 
+// ---------- mon nettoyant ----------
+let inciFilter = 'all';
+let decision = { answers: [] };
+function productArt() {
+  return '<svg class="prod-art" viewBox="0 0 96 120" aria-hidden="true" focusable="false">' +
+    '<circle cx="48" cy="62" r="44" fill="var(--card)"/>' +
+    '<rect x="31" y="12" width="34" height="17" rx="5" fill="var(--accent)"/>' +
+    '<path d="M34 29h28c5 0 9 5 10 11l5 55c1 8-5 14-13 14H32c-8 0-14-6-13-14l5-55c1-6 5-11 10-11z" fill="#b9dce5" stroke="#2b5670" stroke-width="2"/>' +
+    '<rect x="27" y="49" width="42" height="38" rx="8" fill="var(--card)"/>' +
+    '<path d="M48 55c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="var(--accent)"/>' +
+    '<circle cx="79" cy="30" r="7" fill="var(--sky)" stroke="#2b5670" stroke-width="1.5"/>' +
+    '<circle cx="16" cy="45" r="5" fill="var(--sky)" stroke="#2b5670" stroke-width="1.5"/></svg>';
+}
+const flagHtml = (f) => '<span class="inci-flag ' + f + '">' + icon(f === 'ok' ? 'check' : 'alert') + (f === 'ok' ? 'OK' : 'Attention') + '</span>';
+function inciHtml() {
+  return '<ol class="inci-list">' + INCI.map((g, i) => (inciFilter === 'attention' && g.flag !== 'attention') ? '' :
+    '<li><button type="button" class="inci-item ' + g.flag + '" data-inci="' + i + '"><span class="inci-name">' + esc(g.inci) + '</span>' + flagHtml(g.flag) + '</button></li>').join('') + '</ol>';
+}
+function decisionResult(a) {
+  const notes = [];
+  let id, title, text, src = [];
+  if (a.irrit || !a.comfort) {
+    id = 'sensibio';
+    title = 'Essaie de changer pour ton visage';
+    text = 'Si ta peau réagit après le lavage, Bioderma Sensibio Gel moussant est un meilleur choix : il est fait pour le visage, convient aux ados, est sans parfum, sans sulfate, non comédogène et au pH physiologique.';
+    notes.push(PRICE);
+    src = ['bio-sensibio', 'bs-sensibio', 'coutu'];
+    if (a.dry) {
+      notes.push('Ta peau est aussi sèche : CeraVe Nettoyant hydratant est une autre option. Il ne mousse pas, est sans parfum et contient des céramides.');
+      src.push('cerave');
+    }
+  } else if (a.dry) {
+    id = 'cerave';
+    title = 'Pense à un nettoyant pour peau sèche';
+    text = 'Tu peux garder Atoderm Gel douche tant que ta peau est confortable, une fois par jour le soir. Si ta peau est sèche, CeraVe Nettoyant hydratant convient bien : il ne mousse pas, est sans parfum et contient des céramides.';
+    src = ['cerave', 'bio-atoderm'];
+  } else {
+    id = 'keep';
+    title = 'Tu peux le garder';
+    text = 'Ta peau est confortable : pas besoin de changer. Utilise Atoderm Gel douche sur ton visage une fois par jour, le soir, ce qui suffit souvent en hiver.';
+    src = ['bio-atoderm'];
+  }
+  if (a.acne) {
+    notes.push('Pour tes boutons : tant que ta peau est irritée, garde un nettoyant doux. Atoderm Gel douche ne traite pas l’acné. Bioderma Sébium Gel moussant contient aussi du parfum et du SLES : ce n’est pas le premier choix si ta peau rougit.');
+    src.push('bs-sebium');
+  }
+  return { id, title, text, notes, src };
+}
+function decisionHtml() {
+  const n = decision.answers.length;
+  const head = '<h2 id="dec-title" tabindex="-1">Je le garde ou je change ?</h2>';
+  if (n < DECISION_Q.length) {
+    const q = DECISION_Q[n];
+    return '<section class="card stack" id="decision">' + head +
+      '<p class="small muted">Question ' + (n + 1) + ' sur ' + DECISION_Q.length + '</p>' +
+      '<div class="meter" aria-hidden="true"><span style="transform:scaleX(' + (n / DECISION_Q.length) + ')"></span></div>' +
+      '<p class="dec-q" id="dec-q">' + esc(q.q) + '</p>' +
+      '<div class="nat-jumps" role="group" aria-labelledby="dec-q">' +
+        '<button type="button" class="btn secondary" data-dec="yes">' + esc(q.yes) + '</button>' +
+        '<button type="button" class="btn secondary" data-dec="no">' + esc(q.no) + '</button></div>' +
+      (n > 0 ? '<button type="button" class="btn ghost" data-dec-back>' + icon('left') + ' Question précédente</button>' : '') +
+      '</section>';
+  }
+  const a = Object.fromEntries(DECISION_Q.map((q, i) => [q.id, decision.answers[i]]));
+  const r = decisionResult(a);
+  return '<section class="card stack" id="decision">' + head +
+    '<div class="dec-result stack" id="dec-result" data-result="' + r.id + '"><h3>' + esc(r.title) + '</h3><p>' + esc(r.text) + '</p>' +
+    r.notes.map((x) => '<p>' + esc(x) + '</p>').join('') + srcLine(r.src) + '</div>' +
+    '<p class="small muted">Ce sont des exemples, pas une obligation d’acheter quoi que ce soit.</p>' +
+    '<button type="button" class="btn secondary" data-dec-reset>' + icon('rotate') + ' Recommencer</button></section>';
+}
+function viewProduct() {
+  return '<div class="view" data-view="product">' +
+    '<a class="back" href="#/">' + icon('left') + ' Accueil</a>' +
+    '<div class="page-head"><h1>Mon nettoyant</h1><p>Découvre comment lire l’étiquette d’un nettoyant et choisir celui qui convient à ta peau.</p></div>' +
+    '<section class="prod-hero stack" aria-labelledby="prod-title"><div class="prod-top"><div class="stack" style="gap:6px"><span class="small">Bioderma</span><h2 id="prod-title">Atoderm Gel douche</h2>' +
+      '<p>Gel sans savon pour le visage et le corps, pour les peaux normales à sèches, toute la famille.</p></div>' + productArt() + '</div>' +
+      '<p class="verdict"><strong>Verdict :</strong> bon nettoyant, mais pas le meilleur choix pour un visage qui rougit facilement.</p>' +
+      '<p class="small">pH : certaines pharmacies indiquent « pH physiologique ». Bioderma ne donne pas de valeur exacte sur sa fiche.</p>' +
+      srcLine(['bio-atoderm', 'loshen', 'irisfarma']) +
+      '<div class="nat-jumps"><button type="button" class="btn secondary" data-prod-jump="compare">' + icon('list') + ' Comparer</button>' +
+      '<button type="button" class="btn secondary" data-prod-jump="decision-slot">' + icon('quiz') + ' Choisir</button></div></section>' +
+    '<section class="card stack" id="inci" aria-labelledby="inci-title"><h2 id="inci-title">Les 23 ingrédients</h2>' +
+      '<p class="small muted">Touche un ingrédient pour comprendre à quoi il sert. La liste suit l’ordre d’une étiquette ; les formules peuvent changer, alors vérifie ton flacon. « OK » veut dire qu’il ne pose généralement pas de problème ici.</p>' +
+      '<div class="nat-jumps" role="group" aria-label="Filtrer les ingrédients"><button type="button" class="btn secondary" data-inci-filter="all" aria-pressed="' + (inciFilter === 'all') + '">Tous (23)</button>' +
+      '<button type="button" class="btn secondary" data-inci-filter="attention" aria-pressed="' + (inciFilter === 'attention') + '">Attention (2)</button></div>' +
+      '<div id="inci-slot">' + inciHtml() + '</div>' + srcLine(['randanne', 'loshen', 'bio-atoderm']) + '</section>' +
+    '<section class="card stack">' + PRODUCT_BLOCKS.map(blockHtml).join('') + '</section>' +
+    '<section class="card stack" id="compare" aria-labelledby="compare-title"><h2 id="compare-title" tabindex="-1">Comparer trois nettoyants</h2>' +
+      '<p class="small muted">Les trois nettoyants sont proposés comme exemples.</p>' +
+      '<div class="cmp-wrap" tabindex="0" role="region" aria-labelledby="compare-title"><table class="cmp"><thead><tr><th scope="col">Critère</th>' +
+      COMPARE_PRODUCTS.map((p, i) => '<th scope="col"><span>' + (i === 2 ? 'CeraVe' : 'Bioderma') + '</span>' + esc(p.replace('CeraVe ', '')) + '</th>').join('') +
+      '</tr></thead><tbody>' + COMPARE.map((r) => '<tr><th scope="row">' + esc(r[0]) + '</th>' + r.slice(1).map((c) => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+      '<p class="small"><strong>Sensibio Gel moussant.</strong> ' + esc(PRICE) + '</p>' +
+      srcLine([...COMPARE_SRC, 'coutu']) + '</section>' +
+    '<div id="decision-slot">' + decisionHtml() + '</div>' +
+    '<section class="card stack"><h2>Si tu as des boutons</h2><p>Tant que ta peau est irritée, garde un nettoyant doux. Bioderma Sébium Gel moussant contient lui aussi du parfum et du SLES : ce n’est pas le premier choix pour une peau qui rougit.</p>' + srcLine(['bs-sebium']) + '</section>' +
+    '<p class="small muted">Les produits cités sont des exemples, pas une publicité.</p>' +
+    disclaimerBox() + '</div>';
+}
+function productClick(t) {
+  if (t.dataset.inci !== undefined) {
+    const g = INCI[Number(t.dataset.inci)];
+    buzz();
+    openSheet(g.inci, '<p>' + flagHtml(g.flag) + '</p><p><strong>Rôle :</strong> ' + esc(g.role) + '</p><p>' + esc(g.text) + '</p>' + srcLine(g.src), t);
+    return true;
+  }
+  if (t.dataset.inciFilter) {
+    inciFilter = t.dataset.inciFilter; buzz();
+    document.querySelectorAll('[data-inci-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.inciFilter === inciFilter)));
+    $('#inci-slot').innerHTML = inciHtml();
+    announce(inciFilter === 'all' ? 'Tous les ingrédients' : 'Deux ingrédients à surveiller');
+    return true;
+  }
+  if (t.dataset.prodJump) {
+    const el = document.getElementById(t.dataset.prodJump);
+    if (el) {
+      el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      (t.dataset.prodJump === 'compare' ? $('#compare-title') : $('#dec-title'))?.focus({ preventScroll: true });
+    }
+    return true;
+  }
+  if (t.dataset.dec || t.dataset.decBack !== undefined || t.dataset.decReset !== undefined) {
+    if (t.dataset.dec) decision.answers.push(t.dataset.dec === 'yes');
+    else if (t.dataset.decBack !== undefined) decision.answers.pop();
+    else decision = { answers: [] };
+    buzz();
+    $('#decision-slot').innerHTML = decisionHtml();
+    $('#dec-title').focus({ preventScroll: true });
+    const d = $('#decision');
+    if (d && d.getBoundingClientRect().top < 72) d.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const q = DECISION_Q[decision.answers.length];
+    announce(q ? q.q : $('#dec-result h3').textContent);
+    return true;
+  }
+  return false;
+}
+
 // ---------- labo du pH ----------
 let labPh = 5.0;
 let labPick = 'skin';
@@ -543,6 +685,7 @@ function usedBy(id) {
   const out = [];
   for (const s of SECTIONS) if (s.blocks.some((b) => b.src?.includes(id))) out.push(['#/apprendre/' + s.id, s.title]);
   if (NATURAL.some((s) => s.blocks.some((b) => b.src?.includes(id))) || SORT.some((c) => c.src?.includes(id))) out.push(['#/naturel', 'Au naturel']);
+  if (PRODUCT_SOURCES.some((s) => s.id === id) && (PRODUCT_BLOCKS.some((b) => b.src?.includes(id)) || INCI.some((g) => g.src.includes(id)) || [...COMPARE_SRC, 'bio-atoderm', 'loshen', 'irisfarma', 'coutu', 'bs-sebium'].includes(id))) out.push(['#/nettoyant', 'Mon nettoyant']);
   if (INGREDIENTS.some((g) => g.src?.includes(id))) out.push(['#/ingredients', 'Lire un ingrédient']);
   if (QUIZ.some((q) => q.src?.includes(id))) out.push(['#/quiz', 'Quiz']);
   if (['lambers', 'syndets', 'bicarb', 'photo'].includes(id)) out.push(['#/labo', 'Labo du pH']);
@@ -574,7 +717,7 @@ function viewAbout() {
 // ---------- routeur ----------
 const TABS = [
   ['#/', 'home', 'Accueil', ['home', 'about']],
-  ['#/apprendre', 'book', 'Apprendre', ['learn', 'guide', 'ingredients', 'sources']],
+  ['#/apprendre', 'book', 'Apprendre', ['learn', 'guide', 'ingredients', 'sources', 'product']],
   ['#/naturel', 'leaf', 'Au naturel', ['natural']],
   ['#/routine', 'list', 'Routine', ['routine']],
   ['#/quiz', 'quiz', 'Quiz', ['quiz']],
@@ -590,6 +733,7 @@ function render() {
   let view = 'home';
   let title = 'Ma peau et son pH';
   if (a === 'apprendre') { html = viewLearn(SECTIONS.some((s) => s.id === b) ? b : null); view = 'learn'; title = 'Apprendre'; }
+  else if (a === 'nettoyant') { html = viewProduct(); view = 'product'; title = 'Mon nettoyant'; }
   else if (a === 'naturel') { html = viewNatural(); view = 'natural'; title = 'Au naturel'; }
   else if (a === 'routine') { html = viewRoutine(); view = 'routine'; title = 'Ma routine'; }
   else if (a === 'quiz') { html = viewQuiz(); view = 'quiz'; title = 'Quiz'; }
@@ -615,7 +759,7 @@ window.addEventListener('hashchange', render);
 main.addEventListener('click', (e) => {
   const t = e.target.closest('button, a');
   if (!t) return;
-  if (naturalClick(t)) return;
+  if (naturalClick(t) || productClick(t)) return;
   if (t.dataset.word) { const [w, d] = WORDS[t.dataset.word]; buzz(); openSheet(w, '<p>' + esc(d) + '</p>', t); return; }
   if (t.dataset.ing) { const g = INGREDIENTS.find((x) => x.id === t.dataset.ing); buzz(); openSheet(g.name, '<p class="small muted">' + esc(g.aka) + '</p><p>' + esc(g.text) + '</p>' + srcLine(g.src), t); return; }
   if (t.dataset.ingchip) {
