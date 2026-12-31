@@ -6,7 +6,7 @@ Application web mobile (PWA) éducative en français, pour les ados de 13 ans : 
 
 ## État
 
-Version **1.2.0** (31 déc. 2026, préparée en local, pas encore publiée). La version en ligne reste la 1.1.0. HTML, CSS et JavaScript simples, sans étape de build, sans dépendance externe ni CDN. Aucun compte, aucun suivi, aucune requête vers un autre site (sauf si on touche un lien de la page Sources). Routine, série, scores, journal de peau et heure du rappel restent dans le navigateur (`localStorage`, clé `peau.v1`).
+Version **1.2.0** (31 déc. 2026, publiée en ligne, commit `c62f4ff`, cache `peau-ph-ado-1.2.0`). Tests en ligne à 412×915 : 199 e2e, 51 corrections QA et 39 voix réussis, aucun échec. HTML, CSS et JavaScript simples, sans étape de build, sans dépendance externe ni CDN. Aucun compte, aucun suivi, aucune requête vers un autre site (sauf si on touche un lien de la page Sources). Routine, série, scores, journal de peau et heure du rappel restent dans le navigateur (`localStorage`, clé `peau.v1`).
 
 ## Fonctions
 
@@ -95,6 +95,7 @@ Phrases de la 1.2.0 gardées sans source propre : les seuils de comparaison du j
 
 ## Prochaines étapes
 
-- Publier la 1.2.0 et le Portail 1.5.34 seulement sur demande, puis faire vérifier en ligne par le Testeur QA.
+- Faire vérifier la 1.2.0 en ligne par le Testeur QA.
+- Publier le Portail 1.5.34 (9889e78), préparé en local.
 - Écouter et faire valider les 18 clips de voix intégrés.
 - Essai sur un vrai S20 FE (installation, vibration, notifications, lecture audio).
