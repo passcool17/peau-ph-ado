@@ -13,6 +13,7 @@ Version **1.1.0** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape 
 - **Accueil** : présentation, avertissement, routine du jour, record du quiz, accès aux activités.
 - **Apprendre** : 4 sections dépliables (`<details>`) : Le pH de la peau · Nettoyage du visage · Prévention des rougeurs · Routine de base idéale à 13 ans (avec les exemples de produits : CeraVe, La Roche-Posay, Avène, Bioderma, Cetaphil, présentés comme exemples). Mots à connaître en feuille du bas. Chaque bloc renvoie à ses sources.
 - **Au naturel** (5e onglet) : soins simples avec des choses de la maison, sans produit de pharmacie. 5 sections : routine naturelle, calmer les rougeurs, bonnes habitudes, « Naturel ne veut pas dire doux », test sur l’avant-bras. Jeu de tri « Naturel : oui ou non ? » (12 cartes, toucher ou glisser) et checklist naturelle du jour, séparée de la routine habituelle.
+- **Lait d’avoine pour le visage** (dans Au naturel) : recette maison en 7 étapes à cocher, ingrédients, matériel, test préalable, conservation et minuteur facultatif de 5 ou 10 minutes.
 - **Ma routine** : checklist matin (nettoyant optionnel, hydratant léger, crème solaire) et soir (nettoyant, hydratant léger), gardée sur l’appareil, remise à zéro chaque jour, série de jours et 7 derniers jours. Le nettoyant du matin, optionnel, ne compte pas dans les 4 étapes.
 - **Nettoyage pas à pas** : 6 étapes, avec un minuteur de massage (objectif 20 à 30 s) et une légère vibration.
 - **Labo du pH** : échelle de 0 à 14 avec curseur ; on dépose peau saine (4,5-5,5), nettoyant syndet (≈ 5-5,5), eau (≈ 7), jus de citron (≈ 2), bicarbonate de soude (≈ 8,3) ou savon classique (≈ 9-10), et le visage illustré change (calme, à surveiller, rougeurs et barrière fragilisée).
@@ -21,7 +22,7 @@ Version **1.1.0** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape 
 - **Quiz** : 17 questions (dont 3 sur les soins naturels et 4 sur le nettoyant), explication après chaque réponse, record gardé.
 - **Sources** : tableau des sources (titre, organisme, année, lien) et pages qui les utilisent.
 - **À propos** : avertissement, confidentialité, installation, effacement des données (avec confirmation).
-- PWA : manifeste, icônes 180, 192, 512 et maskable, service worker manuel versionné (cache `peau-ph-ado-1.1.0-r2`).
+- PWA : manifeste, icônes 180, 192, 512 et maskable, service worker manuel versionné (cache `peau-ph-ado-1.1.0-r3`).
 - Balises Open Graph et Twitter Card (`summary_large_image`) avec `og-card.png` 1200×630.
 
 ## Sources
@@ -66,8 +67,9 @@ Version **1.1.0** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape 
 | 36 | Nettoyant hydratant | CeraVe Canada | s. d. |
 | 37 | Fragrance allergy | DermNet | 2023 |
 | 38 | Profile of irritant patch testing with detergents: sodium lauryl sulfate, sodium laureth sulfate and alkyl polyglucoside (Löffler, Happle) | Contact Dermatitis | 2003 |
+| 39 | Oatmeal | DermNet | 2023 |
 
-Les liens des sources PubMed mènent aux résumés servis par NCBI E-utilities, parce que PubMed et l’éditeur répondent 403 aux vérifications automatiques. Phrases gardées sans source propre : « Introduis un produit à la fois », les rôles de la niacinamide, de la glycérine et du panthénol, et la liste d’exemples de produits. Au naturel : recettes maison (doses et durée des masques), thé vert, concombre, pH du citron, dentifrice, sommeil, boire de l’eau, respiration, nettoyage du téléphone et allergies alimentaires. Mon nettoyant : prix Jean Coutu non revérifié (403), rôle général des ingrédients secondaires, utilisation une fois par jour en hiver.
+Les liens des sources PubMed mènent aux résumés servis par NCBI E-utilities, parce que PubMed et l’éditeur répondent 403 aux vérifications automatiques. Phrases gardées sans source propre : « Introduis un produit à la fois », les rôles de la niacinamide, de la glycérine et du panthénol, et la liste d’exemples de produits. Au naturel : recettes maison (doses et durée des masques), thé vert, concombre, pH du citron, dentifrice, sommeil, boire de l’eau, respiration, nettoyage du téléphone et allergies alimentaires. Mon nettoyant : prix Jean Coutu non revérifié (403), rôle général des ingrédients secondaires, utilisation une fois par jour en hiver. Recette d’avoine : quantités, filtration, durée du masque et préparation fraîche à chaque fois.
 
 ## Tests
 

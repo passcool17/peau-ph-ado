@@ -1,4 +1,6 @@
+import { avatarArt } from './avatar.js';
 import { VERSION, SOURCES, SECTIONS, WORDS, INGREDIENTS, GUIDE, ROUTINE, LAB, QUIZ, NATURAL, SORT, NATURAL_ROUTINE } from './data.js';
+import { OAT } from './oat.js';
 import { INCI, COMPARE, COMPARE_PRODUCTS, COMPARE_SRC, DECISION_Q, PRODUCT_BLOCKS, PRICE, PRODUCT_SOURCES } from './product.js';
 
 // ---------- icônes (style Lucide, SVG local) ----------
@@ -109,12 +111,8 @@ function disclaimerBox() {
 
 function heroArt() {
   return '<svg class="hero-art" viewBox="0 0 120 134" aria-hidden="true" focusable="false">' +
-  '<g class="float"><circle cx="60" cy="58" r="46" fill="#fff8f3"/>' +
-  '<path d="M24 52c3-24 19-38 36-38s33 14 36 38c-10-3-21-10-26-19-8 12-29 18-46 19z" fill="#6b4a3a"/>' +
-  '<ellipse cx="60" cy="66" rx="33" ry="35" fill="#f8d3c2"/>' +
-  '<circle cx="48" cy="66" r="3" fill="#3b2a24"/><circle cx="72" cy="66" r="3" fill="#3b2a24"/>' +
-  '<ellipse cx="42" cy="78" rx="6" ry="3.4" fill="#ef9f98" opacity=".85"/><ellipse cx="78" cy="78" rx="6" ry="3.4" fill="#ef9f98" opacity=".85"/>' +
-  '<path d="M51 84c5 5 13 5 18 0" fill="none" stroke="#3b2a24" stroke-width="3" stroke-linecap="round"/></g>' +
+  '<circle cx="60" cy="58" r="48" fill="#fff8f3"/>' +
+  '<g class="float"><svg x="8" y="2" width="104" height="104" viewBox="0 0 200 200">' + avatarArt('good') + '</svg></g>' +
   '<rect x="6" y="112" width="108" height="16" rx="8" fill="#fff"/>' +
   '<rect x="10" y="116" width="30" height="8" rx="4" fill="#e0675f"/>' +
   '<rect x="40" y="116" width="16" height="8" fill="#f0b35a"/>' +
@@ -341,7 +339,9 @@ function viewNatural() {
     '<section class="nat-hero"><div class="nat-hero-top"><div class="stack" style="gap:8px"><h1>Au naturel</h1><p>Des soins simples avec des choses de la maison. Commence par le plus simple : l’eau tiède suffit souvent.</p></div>' + naturalArt() + '</div>' +
       '<div class="nat-jumps"><button type="button" class="btn secondary" data-jump="sort">' + icon('play') + ' Jouer</button>' +
       '<button type="button" class="btn secondary" data-jump="nat-check">' + icon('list') + ' Ma liste</button></div></section>' +
-    '<div class="accordion">' + NATURAL.map(sec).join('') + '</div>' +
+    '<div class="accordion">' + NATURAL.slice(0, 1).map(sec).join('') + '</div>' +
+    oatCard() +
+    '<div class="accordion">' + NATURAL.slice(1).map(sec).join('') + '</div>' +
     '<div id="sort-slot">' + sortHtml() + '</div>' +
     '<section class="card stack" id="nat-check" aria-labelledby="nat-check-title"><div class="row between"><h2 id="nat-check-title" tabindex="-1">Ma routine naturelle du jour</h2></div>' +
       '<p class="small muted" id="nat-status">' + natStatus(n) + '</p>' +
@@ -557,6 +557,112 @@ function productClick(t) {
   return false;
 }
 
+// ---------- recette lait d’avoine ----------
+const oatTimer = { minutes: 5, remaining: 300000, end: 0, running: false, done: false };
+function oatDone() {
+  if (!store.oat || store.oat.day !== today()) store.oat = { day: today(), done: [] };
+  return store.oat.done;
+}
+function oatTime() {
+  const ms = oatTimer.running ? Math.max(0, oatTimer.end - Date.now()) : oatTimer.remaining;
+  const s = Math.ceil(ms / 1000);
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function oatTimerHtml() {
+  return '<div class="oat-timer stack"><strong class="small">Minuteur facultatif</strong>' +
+    '<div class="nat-jumps" role="group" aria-label="Durée du masque">' + [5, 10].map((m) => '<button type="button" class="btn secondary" data-oat-min="' + m + '" aria-pressed="' + (oatTimer.minutes === m) + '">' + m + ' minutes</button>').join('') + '</div>' +
+    '<div class="oat-time" id="oat-time" role="timer" aria-label="Temps restant">' + oatTime() + '</div>' +
+    '<p class="small muted" id="oat-timer-msg">' + oatTimerMsg() + '</p>' +
+    '<div class="nat-jumps"><button type="button" class="btn" id="oat-toggle" ' + (oatTimer.done ? 'disabled' : '') + '>' + icon(oatTimer.running ? 'pause' : 'play') + (oatTimer.running ? ' Pause' : oatTimer.remaining < oatTimer.minutes * 60000 && !oatTimer.done ? ' Reprendre' : ' Démarrer') + '</button>' +
+    '<button type="button" class="btn secondary" id="oat-timer-reset">' + icon('rotate') + ' Remettre à zéro</button></div></div>';
+}
+function oatTimerMsg() {
+  return oatTimer.done ? 'C’est l’heure de rincer ton visage à l’eau tiède.' : oatTimer.running ? 'Le masque agit. Rince tout de suite si ça picote.' : 'Tu peux rincer plus tôt si tu utilises l’avoine comme nettoyage.';
+}
+function oatProgress() {
+  const n = oatDone().length;
+  return n === OAT.steps.length ? 'Bravo, toutes les étapes sont faites !' : n + ' étape' + (n > 1 ? 's' : '') + ' sur ' + OAT.steps.length;
+}
+function oatArt() {
+  return '<svg viewBox="0 0 88 88" width="88" height="88" aria-hidden="true" focusable="false" class="oat-art">' +
+    '<circle cx="44" cy="44" r="42" fill="var(--card)"/>' +
+    '<path d="M47 43C48 29 54 19 64 12M43 43C35 31 29 26 21 24M45 43c-1-13 0-23 5-33" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>' +
+    '<ellipse cx="59" cy="18" rx="7" ry="3.5" transform="rotate(-40 59 18)" fill="#dfb96e"/>' +
+    '<ellipse cx="53" cy="29" rx="7" ry="3.5" transform="rotate(-15 53 29)" fill="#e8cb8f"/>' +
+    '<ellipse cx="29" cy="27" rx="7" ry="3.5" transform="rotate(35 29 27)" fill="#e8cb8f"/>' +
+    '<ellipse cx="36" cy="35" rx="7" ry="3.5" transform="rotate(55 36 35)" fill="#dfb96e"/>' +
+    '<ellipse cx="49" cy="16" rx="3.5" ry="7" transform="rotate(15 49 16)" fill="#dfb96e"/>' +
+    '<path d="M17 46h54c0 19-11 29-27 29S17 65 17 46z" fill="var(--peach)" stroke="#a4604b" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<path d="M15 46h58" stroke="#a4604b" stroke-width="4" stroke-linecap="round"/></svg>';
+}
+function oatCard() {
+  return '<a class="oat-card" href="#/avoine"><span class="oat-card-art">' + oatArt() + '</span><span class="t"><span class="small">Recette maison</span><strong>Lait d’avoine pour le visage</strong><span class="small">Suis les étapes, avec un minuteur si tu veux</span></span>' + icon('right') + '</a>';
+}
+function viewOat() {
+  const done = oatDone();
+  return '<div class="view" data-view="oat">' +
+    '<a class="back" href="#/naturel">' + icon('left') + ' Au naturel</a>' +
+    '<section class="oat-hero"><div class="stack" style="gap:8px"><h1>Lait d’avoine pour le visage</h1><p>Une petite recette maison, en lait ou en pâte douce.</p></div>' + oatArt() + '</section>' +
+    '<section class="card stack">' + OAT.before.map(blockHtml).join('') + '</section>' +
+    '<section class="card stack"><h2>Ingrédients</h2><ul class="list">' + OAT.ingredients.map((x) => '<li>' + icon('leaf') + '<span>' + esc(x) + '</span></li>').join('') + '</ul>' +
+      '<p class="small muted">Les quantités sont des repères. L’avoine est utilisée depuis longtemps pour adoucir la peau, aussi en masque pour le visage.</p>' + srcLine(['oat-derm', 'oatmeal', 'fda-oat', 'honey']) +
+      '<h2>Matériel</h2><ul class="list">' + OAT.equipment.map((x) => '<li>' + icon('check') + '<span>' + esc(x) + '</span></li>').join('') + '</ul></section>' +
+    '<section class="stack" aria-labelledby="oat-steps-title"><div class="row between"><h2 id="oat-steps-title">Étape par étape</h2></div>' +
+      '<p class="small muted" id="oat-progress">' + oatProgress() + '</p>' +
+      '<div class="meter" aria-hidden="true"><span id="oat-meter" style="transform:scaleX(' + (done.length / OAT.steps.length) + ')"></span></div>' +
+      '<ol class="oat-steps">' + OAT.steps.map((s, i) => '<li class="oat-step"><label class="check"><input type="checkbox" data-oat="' + i + '"' + (done.includes(i) ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span class="lbl"><strong>' + (i + 1) + '. ' + esc(s.title) + '</strong><span class="oat-text">' + esc(s.text) + '</span></span></label>' +
+        (s.timer ? '<div id="oat-timer-slot">' + oatTimerHtml() + '</div>' : '') + srcLine(s.src) + '</li>').join('') + '</ol>' +
+      '<button type="button" class="btn secondary" id="oat-reset">' + icon('rotate') + ' Recommencer la recette</button></section>' +
+    '<section class="card stack">' + blockHtml(OAT.conservation) +
+      '<p class="callout">Si ta peau devient rouge, brûle ou démange, rince à l’eau tiède et arrête d’utiliser cette recette.</p></section>' +
+    disclaimerBox() + '</div>';
+}
+function refreshOatTimer(focus) {
+  const slot = $('#oat-timer-slot');
+  if (!slot) return;
+  slot.innerHTML = oatTimerHtml();
+  if (focus) $(focus)?.focus({ preventScroll: true });
+}
+function oatSetTimer(m = oatTimer.minutes) {
+  oatTimer.minutes = m; oatTimer.remaining = m * 60000; oatTimer.end = 0; oatTimer.running = false; oatTimer.done = false;
+}
+setInterval(() => {
+  if (!oatTimer.running) return;
+  if (Date.now() >= oatTimer.end) {
+    oatTimer.running = false; oatTimer.remaining = 0; oatTimer.done = true;
+    buzz([10, 50, 10]);
+    announce('Le minuteur est terminé. Rince ton visage à l’eau tiède.');
+    const hadFocus = document.activeElement?.id === 'oat-toggle';
+    refreshOatTimer(hadFocus ? '#oat-timer-reset' : null);
+    return;
+  }
+  const el = $('#oat-time');
+  if (el) el.textContent = oatTime();
+}, 250);
+function oatClick(t) {
+  if (t.dataset.oatMin) { oatSetTimer(Number(t.dataset.oatMin)); buzz(); refreshOatTimer('[data-oat-min="' + t.dataset.oatMin + '"]'); return true; }
+  if (t.id === 'oat-toggle') {
+    if (oatTimer.running) { oatTimer.remaining = Math.max(0, oatTimer.end - Date.now()); oatTimer.running = false; }
+    else if (!oatTimer.done) { oatTimer.end = Date.now() + oatTimer.remaining; oatTimer.running = true; }
+    buzz(); refreshOatTimer('#oat-toggle'); return true;
+  }
+  if (t.id === 'oat-timer-reset') { oatSetTimer(); buzz(); refreshOatTimer('#oat-timer-reset'); return true; }
+  if (t.id === 'oat-reset') { store.oat = { day: today(), done: [] }; save(); oatSetTimer(); buzz(); main.innerHTML = viewOat(); announce('Recette remise à zéro.'); $('#oat-reset')?.focus({ preventScroll: true }); return true; }
+  return false;
+}
+main.addEventListener('change', (e) => {
+  const c = e.target.closest('input[data-oat]');
+  if (!c) return;
+  const i = Number(c.dataset.oat);
+  const d = oatDone().filter((x) => x !== i);
+  if (c.checked) d.push(i);
+  store.oat.done = d;
+  save(); buzz();
+  $('#oat-progress').textContent = oatProgress();
+  $('#oat-meter').style.transform = 'scaleX(' + (d.length / OAT.steps.length) + ')';
+  announce(oatProgress());
+});
+
 // ---------- labo du pH ----------
 let labPh = 5.0;
 let labPick = 'skin';
@@ -568,17 +674,10 @@ function labKind(ph) {
   return 'bad';
 }
 function faceSvg(kind) {
-  const blush = kind === 'good' ? 0.25 : kind === 'mid' ? 0.55 : 1;
   const crack = kind === 'bad' ? 1 : kind === 'mid' ? 0.35 : 0;
-  const happy = kind !== 'bad';
   return '<svg class="face" viewBox="0 0 150 170" role="img" aria-label="' + (kind === 'good' ? 'Visage calme, barrière en bon état' : kind === 'bad' ? 'Visage rouge, barrière fragilisée' : 'Visage un peu moins à l’aise') + '">' +
-    '<circle cx="75" cy="70" r="58" fill="#fff8f3"/>' +
-    '<path d="M30 62c4-30 24-48 45-48s41 18 45 48c-13-4-26-13-33-24-10 15-36 23-57 24z" fill="#6b4a3a"/>' +
-    '<ellipse cx="75" cy="80" rx="41" ry="44" fill="#f8d3c2"/>' +
-    '<g class="blush" opacity="' + blush + '"><ellipse cx="51" cy="94" rx="12" ry="7" fill="#e35d5b"/><ellipse cx="99" cy="94" rx="12" ry="7" fill="#e35d5b"/><ellipse cx="75" cy="70" rx="7" ry="5" fill="#e35d5b" opacity=".6"/></g>' +
-    '<circle cx="60" cy="80" r="3.6" fill="#3b2a24"/><circle cx="90" cy="80" r="3.6" fill="#3b2a24"/>' +
-    '<path d="M64 102c6 7 16 7 22 0" fill="none" stroke="#3b2a24" stroke-width="3.4" stroke-linecap="round" opacity="' + (happy ? 1 : 0) + '"/>' +
-    '<path d="M64 106c6-6 16-6 22 0" fill="none" stroke="#3b2a24" stroke-width="3.4" stroke-linecap="round" opacity="' + (happy ? 0 : 1) + '"/>' +
+    '<circle cx="75" cy="68" r="62" fill="#fff8f3"/>' +
+    '<svg x="10" y="0" width="130" height="130" viewBox="0 0 200 200">' + avatarArt(kind) + '</svg>' +
     '<g transform="translate(15 136)"><rect x="0" y="0" width="120" height="26" rx="6" fill="#f3c3ad" stroke="#d9a38c"/><path d="M0 13h120" stroke="#d9a38c"/>' +
     '<path d="M20 0v13M40 13v13M60 0v13M80 13v13M100 0v13" stroke="#d9a38c"/>' +
     '<g class="crack" opacity="' + crack + '" stroke="#b8485a" stroke-width="2.4" fill="none" stroke-linecap="round"><path d="M30 2l4 8-5 6 4 8"/><path d="M70 1l-3 9 5 6-3 9"/><path d="M104 3l3 7-4 6"/></g></g></svg>';
@@ -686,6 +785,7 @@ function usedBy(id) {
   for (const s of SECTIONS) if (s.blocks.some((b) => b.src?.includes(id))) out.push(['#/apprendre/' + s.id, s.title]);
   if (NATURAL.some((s) => s.blocks.some((b) => b.src?.includes(id))) || SORT.some((c) => c.src?.includes(id))) out.push(['#/naturel', 'Au naturel']);
   if (PRODUCT_SOURCES.some((s) => s.id === id) && (PRODUCT_BLOCKS.some((b) => b.src?.includes(id)) || INCI.some((g) => g.src.includes(id)) || [...COMPARE_SRC, 'bio-atoderm', 'loshen', 'irisfarma', 'coutu', 'bs-sebium'].includes(id))) out.push(['#/nettoyant', 'Mon nettoyant']);
+  if ([...OAT.before, ...OAT.steps].some((b) => b.src?.includes(id)) || ['oatmeal', 'fda-oat', 'honey'].includes(id)) out.push(['#/avoine', 'Lait d’avoine pour le visage']);
   if (INGREDIENTS.some((g) => g.src?.includes(id))) out.push(['#/ingredients', 'Lire un ingrédient']);
   if (QUIZ.some((q) => q.src?.includes(id))) out.push(['#/quiz', 'Quiz']);
   if (['lambers', 'syndets', 'bicarb', 'photo'].includes(id)) out.push(['#/labo', 'Labo du pH']);
@@ -718,7 +818,7 @@ function viewAbout() {
 const TABS = [
   ['#/', 'home', 'Accueil', ['home', 'about']],
   ['#/apprendre', 'book', 'Apprendre', ['learn', 'guide', 'ingredients', 'sources', 'product']],
-  ['#/naturel', 'leaf', 'Au naturel', ['natural']],
+  ['#/naturel', 'leaf', 'Au naturel', ['natural', 'oat']],
   ['#/routine', 'list', 'Routine', ['routine']],
   ['#/quiz', 'quiz', 'Quiz', ['quiz']],
 ];
@@ -734,6 +834,7 @@ function render() {
   let title = 'Ma peau et son pH';
   if (a === 'apprendre') { html = viewLearn(SECTIONS.some((s) => s.id === b) ? b : null); view = 'learn'; title = 'Apprendre'; }
   else if (a === 'nettoyant') { html = viewProduct(); view = 'product'; title = 'Mon nettoyant'; }
+  else if (a === 'avoine') { html = viewOat(); view = 'oat'; title = 'Lait d’avoine pour le visage'; }
   else if (a === 'naturel') { html = viewNatural(); view = 'natural'; title = 'Au naturel'; }
   else if (a === 'routine') { html = viewRoutine(); view = 'routine'; title = 'Ma routine'; }
   else if (a === 'quiz') { html = viewQuiz(); view = 'quiz'; title = 'Quiz'; }
@@ -759,7 +860,7 @@ window.addEventListener('hashchange', render);
 main.addEventListener('click', (e) => {
   const t = e.target.closest('button, a');
   if (!t) return;
-  if (naturalClick(t) || productClick(t)) return;
+  if (naturalClick(t) || productClick(t) || oatClick(t)) return;
   if (t.dataset.word) { const [w, d] = WORDS[t.dataset.word]; buzz(); openSheet(w, '<p>' + esc(d) + '</p>', t); return; }
   if (t.dataset.ing) { const g = INGREDIENTS.find((x) => x.id === t.dataset.ing); buzz(); openSheet(g.name, '<p class="small muted">' + esc(g.aka) + '</p><p>' + esc(g.text) + '</p>' + srcLine(g.src), t); return; }
   if (t.dataset.ingchip) {

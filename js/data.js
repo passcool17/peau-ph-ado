@@ -1,8 +1,10 @@
 // Contenu de l'appli. Les textes visibles sont ici (français).
 import { NATURAL_SOURCES, NATURAL_QUIZ } from './natural.js';
 import { PRODUCT_SOURCES, PRODUCT_QUIZ } from './product.js';
+export { OAT } from './oat.js';
 export { INCI, COMPARE, COMPARE_PRODUCTS, DECISION_Q, PRODUCT_BLOCKS } from './product.js';
 export { NATURAL, SORT, NATURAL_ROUTINE } from './natural.js';
+import { OAT_SOURCE } from './oat.js';
 export const VERSION = '1.1.0';
 
 export const SOURCES = [
@@ -20,7 +22,7 @@ export const SOURCES = [
   { id: 'hc-sun', title: 'Sunscreens (Les écrans solaires)', org: 'Santé Canada', year: '2026', url: 'https://www.canada.ca/en/health-canada/services/sun-safety/sunscreens.html', note: '' },
 ];
 
-SOURCES.push(...NATURAL_SOURCES, ...PRODUCT_SOURCES);
+SOURCES.push(...NATURAL_SOURCES, ...PRODUCT_SOURCES, ...[OAT_SOURCE]);
 
 // Sections « Apprendre ». Chaque bloc : type p (paragraphe), list, avoid, steps, callout.
 export const SECTIONS = [

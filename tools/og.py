@@ -13,7 +13,7 @@ def font(sz, w='Bold'):
     return f
 d.text((80, 120), 'Ma peau et son pH', font=font(76, 'ExtraBold'), fill='#2b2622')
 d.text((82, 240), 'Routine douce pour ados', font=font(46, 'SemiBold'), fill='#2f6f68')
-lines = ['Le pH de la peau, le nettoyage doux du visage', 'et la prévention des rougeurs, expliqués simplement.']
+lines = ['Le pH de la peau, le nettoyage doux', 'du visage et la prévention des rougeurs.']
 for i, l in enumerate(lines):
     d.text((82, 330 + i * 50), l, font=font(34, 'Medium'), fill='#5b514a')
 # chips
@@ -24,17 +24,10 @@ for t in ['Quiz', 'Routine', 'Guide pas à pas', 'Labo du pH']:
     d.rounded_rectangle((x, 480, x + w + 40, 532), radius=26, fill='#ffffff', outline='#cdbba9', width=2)
     d.text((x + 20, 489), t, font=f, fill='#2b2622')
     x += w + 56
-# face art
-cx, cy = 990, 250
-d.ellipse((cx - 150, cy - 150, cx + 150, cy + 150), fill='#fff8f3')
-d.pieslice((cx - 150, cy - 150, cx + 150, cy + 150), 180, 360, fill='#fff8f3')
-d.chord((cx - 113, cy - 132, cx + 113, cy + 53), 180, 360, fill='#6b4a3a')
-d.ellipse((cx - 99, cy - 97, cx + 99, cy + 119), fill='#f8d3c2')
-d.ellipse((cx - 46, cy - 7, cx - 28, cy + 11), fill='#3b2a24')
-d.ellipse((cx + 28, cy - 7, cx + 46, cy + 11), fill='#3b2a24')
-d.ellipse((cx - 76, cy + 26, cx - 40, cy + 46), fill='#ef9f98')
-d.ellipse((cx + 40, cy + 26, cx + 76, cy + 46), fill='#ef9f98')
-d.arc((cx - 35, cy + 26, cx + 35, cy + 80), 20, 160, fill='#3b2a24', width=8)
+# face art : même illustration SVG que dans l’appli (rendu par tools/render-icons.mjs)
+from PIL import Image as _Image
+av = _Image.open('tools/avatar-og.png').convert('RGBA').resize((370, 370), _Image.Resampling.LANCZOS)
+im.paste(av, (805, 85), av)
 # scale
 bx0, bx1, by = 800, 1150, 520
 d.rounded_rectangle((bx0 - 10, by - 12, bx1 + 10, by + 40), radius=26, fill='#ffffff')

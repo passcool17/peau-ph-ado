@@ -23,7 +23,7 @@ async function open(opts = {}) {
   return { ctx, p, errs, bad, ext };
 }
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/naturel', '#/nettoyant', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos'];
+const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/naturel', '#/nettoyant', '#/avoine', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos'];
 
 // --- portrait 412x915 : toutes les vues ---
 const { ctx, p, errs, bad, ext } = await open();
@@ -248,6 +248,54 @@ ok((await p.$eval('main', (e) => e.textContent)).includes('Ton ancien record : 1
 await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('peau.v1')); s.quizBest = null; s.quizLast = null; delete s.quizLegacy; delete s.quizTotal; localStorage.setItem('peau.v1', JSON.stringify(s)); });
 await p.reload({ waitUntil: 'networkidle' });
 
+// --- v1.1.0 : recette lait d’avoine ---
+await p.goto(base + '#/naturel', { waitUntil: 'networkidle' });
+await p.waitForTimeout(400);
+await p.locator('.oat-card').scrollIntoViewIfNeeded();
+await p.screenshot({ path: OUT + tag + '-naturel-recette-carte.png' });
+await p.click('.oat-card');
+await p.waitForSelector('[data-view="oat"]'); await p.waitForTimeout(600);
+ok((await p.$eval('#tabs [aria-current="page"]', (e) => e.textContent.trim())) === 'Au naturel', 'recette avoine ouverte depuis Au naturel');
+await p.screenshot({ path: OUT + tag + '-avoine-recette.png' });
+const oatBoxes = await p.$$('label.check:has([data-oat])');
+for (let i = 0; i < oatBoxes.length; i++) await oatBoxes[i].click();
+ok((await p.$eval('#oat-progress', (e) => e.textContent)).includes('toutes les étapes'), 'recette avoine : toutes les étapes cochées');
+await p.reload({ waitUntil: 'networkidle' });
+ok((await p.$$('[data-oat]:checked')).length === oatBoxes.length, 'recette avoine : étapes gardées après rechargement');
+await p.click('[data-oat-min="10"]');
+ok((await p.$eval('#oat-time', (e) => e.textContent)) === '10:00', 'recette avoine : minuteur 10 minutes');
+await p.click('[data-oat-min="5"]');
+await p.click('#oat-toggle');
+await p.waitForTimeout(1300);
+const oatLeft = await p.$eval('#oat-time', (e) => e.textContent);
+ok(oatLeft !== '05:00' && /^04:5\d$/.test(oatLeft), 'recette avoine : compte à rebours ' + oatLeft);
+await p.click('#oat-toggle');
+ok((await p.$eval('#oat-toggle', (e) => e.textContent)).includes('Reprendre'), 'recette avoine : pause du minuteur');
+await p.locator('.oat-timer').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+await p.screenshot({ path: OUT + tag + '-avoine-minuteur.png' });
+await p.click('#oat-timer-reset');
+ok((await p.$eval('#oat-time', (e) => e.textContent)) === '05:00', 'recette avoine : minuteur remis à zéro');
+await p.click('#oat-reset');
+ok((await p.$$('[data-oat]:checked')).length === 0, 'recette avoine : recette remise à zéro');
+await p.click('main a.back');
+await p.waitForSelector('[data-view="natural"]');
+
+// illustrations
+await p.goto(base + '#/', { waitUntil: 'networkidle' });
+await p.waitForSelector('.hero-art');
+await p.waitForTimeout(600);
+ok(await p.$eval('.hero-art', (e) => e.innerHTML.includes('#ebca82')), 'accueil : nouvelle illustration blonde');
+await p.screenshot({ path: OUT + tag + '-accueil-avatar.png' });
+await p.goto(base + '#/labo', { waitUntil: 'networkidle' });
+const faces = [];
+for (const id of ['skin', 'water', 'soap']) {
+  await p.click('[data-lab="' + id + '"]');
+  faces.push(await p.$eval('.face', (e) => ({ label: e.getAttribute('aria-label'), html: e.innerHTML, crack: Number(e.querySelector('.crack').getAttribute('opacity')) })));
+  await p.waitForTimeout(150);
+  await p.locator('.face').screenshot({ path: OUT + tag + '-labo-avatar-' + id + '.png' });
+}
+ok(faces.every((f) => f.html.includes('#ebca82')) && faces[0].crack === 0 && faces[1].crack > 0 && faces[2].crack === 1 && /calme/.test(faces[0].label) && /fragilisée/.test(faces[2].label), 'labo : illustration et expressions conservées');
+
 // quiz complet
 await p.goto(base + '#/quiz', { waitUntil: 'networkidle' });
 await p.click('#q-start');
@@ -267,9 +315,9 @@ ok(/record : 16\/17/.test(await p.$eval('main', (e) => e.textContent)), 'record 
 // service worker + hors ligne
 await p.goto(base, { waitUntil: 'networkidle' });
 const swState = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
-ok(swState.keys.includes('peau-ph-ado-1.1.0-r2'), 'service worker installé, cache ' + swState.keys.join(','));
+ok(swState.keys.includes('peau-ph-ado-1.1.0-r3'), 'service worker installé, cache ' + swState.keys.join(','));
 await ctx.setOffline(true);
-for (const r of ['#/', '#/naturel', '#/nettoyant', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources']) {
+for (const r of ['#/', '#/naturel', '#/nettoyant', '#/avoine', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources']) {
   await p.goto(base + r, { waitUntil: 'load' }).catch(() => {});
   await p.reload({ waitUntil: 'load' }).catch(() => {});
   ok((await p.$$eval('h1', (h) => h.length)) === 1, 'hors ligne ' + r);

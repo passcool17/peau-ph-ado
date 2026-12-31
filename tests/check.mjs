@@ -1,7 +1,7 @@
 // Contrôle statique de « Ma peau et son pH ». Usage : node tests/check.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { INCI, COMPARE, COMPARE_PRODUCTS, DECISION_Q, PRODUCT_BLOCKS, VERSION, NATURAL, SORT, NATURAL_ROUTINE, SOURCES, SECTIONS, QUIZ, ROUTINE, GUIDE, LAB, INGREDIENTS, WORDS } from '../js/data.js';
+import { OAT, INCI, COMPARE, COMPARE_PRODUCTS, DECISION_Q, PRODUCT_BLOCKS, VERSION, NATURAL, SORT, NATURAL_ROUTINE, SOURCES, SECTIONS, QUIZ, ROUTINE, GUIDE, LAB, INGREDIENTS, WORDS } from '../js/data.js';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let pass = 0, fail = 0;
@@ -84,7 +84,7 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   ok(NATURAL_ROUTINE.length >= 3, 'checklist naturelle');
   ok(LAB.find((x) => x.id === 'lemon')?.ph === 2 && LAB.find((x) => x.id === 'bicarb')?.ph === 8.3, 'labo : citron et bicarbonate');
   ok(QUIZ.length === 17, 'quiz : 10 questions + 3 au naturel + 4 sur le nettoyant');
-  ok(app.includes("['#/naturel', 'leaf', 'Au naturel', ['natural']]"), 'onglet Au naturel dans la navigation');
+  ok(app.includes("['#/naturel', 'leaf', 'Au naturel', ['natural', 'oat']]"), 'onglet Au naturel dans la navigation');
   const vn = app.slice(app.indexOf('function viewNatural()'), app.indexOf('function natStatus'));
   ok(vn.includes('disclaimerBox()'), 'avertissement sur Au naturel');
   ok(/\.tabs\s*\{[^}]*repeat\(5,/.test(rd('css/style.css')), 'navigation sur 5 colonnes');
@@ -109,6 +109,26 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   ok(prod.includes('Prix indicatif'), 'prix indiqué comme indicatif');
   ok(!/<a [^>]*href="https?:/.test(pv), 'aucun lien d’achat dans Mon nettoyant');
   ok(!/Pascal|Coulombe/i.test(rd('js/product.js') + rd('js/natural.js') + app + html + data), 'aucun prénom ni détail personnel dans l’appli');
+}
+
+// v1.1.0 : recette lait d’avoine
+{
+  const oat = JSON.stringify(OAT).toLowerCase();
+  for (const w of ['flocons d’avoine nature', 'finement moulue', 'eau tiède ou froide', 'miel', 'passoire', 'filtre', 'tes doigts', 'coton', '5 à 10 minutes', 'tamponne', 'petite quantité fraîche', 'allergique à l’avoine', 'avant-bras', 'arrête'])
+    ok(oat.includes(w.toLowerCase()), 'recette avoine : contenu manquant : ' + w);
+  ok(OAT.steps.length >= 5 && OAT.steps.filter((s) => s.timer).length === 1, 'recette avoine : étapes et minuteur');
+  for (const b of [...OAT.before, ...OAT.steps]) for (const id of b.src || []) ok(ids.has(id), 'source recette inconnue ' + id);
+  ok(app.includes('oatCard()') && app.includes("view = 'oat'"), 'recette avoine accessible depuis Au naturel');
+}
+
+// illustration et confidentialité
+{
+  const tracked = [];
+  const walk = (d) => { for (const f of fs.readdirSync(path.join(root, d))) { if (['.git', 'node_modules', 'sources-notes'].includes(f)) continue; const rel = path.join(d, f); if (fs.statSync(path.join(root, rel)).isFile()) tracked.push(rel); else walk(rel); } };
+  walk('');
+  const leaks = tracked.filter((f) => /\.(js|mjs|html|md|json|svg|webmanifest|css|py)$/.test(f) && new RegExp('cam' + 'ille', 'i').test(fs.readFileSync(path.join(root, f), 'utf8')));
+  ok(leaks.length === 0, 'aucun prénom du personnage dans le dépôt : ' + leaks.join(', '));
+  ok(app.includes("avatarArt('good')") && app.includes('avatarArt(kind)'), 'même illustration sur accueil et labo');
 }
 
 // 5. service worker : précache = fichiers publiés

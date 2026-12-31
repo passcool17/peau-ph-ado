@@ -395,3 +395,23 @@ details.sec:not([open])::details-content { block-size: 0; }
   .cmp th, .cmp td { padding: 9px 5px; }
   .cmp tr > :first-child { width: 72px; padding-left: 7px; }
 }
+
+/* recette lait d’avoine */
+.oat-card { display: grid; grid-template-columns: 64px minmax(0, 1fr) 22px; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--r-m); background: var(--sand); color: var(--ink); text-decoration: none; box-shadow: var(--shadow); transition: transform .18s var(--spring); }
+.oat-card:active { transform: scale(.98); }
+.oat-card .t { display: grid; gap: 2px; }
+.oat-card strong { font-size: 1.1rem; line-height: 1.25; }
+.oat-card-art svg { display: block; width: 64px; height: 64px; }
+.oat-hero { display: grid; grid-template-columns: minmax(0, 1fr) 88px; gap: 8px; align-items: center; padding: var(--s-4); border-radius: var(--r-l); background: var(--sand); }
+.oat-hero h1 { font-size: 1.55rem; }
+.oat-steps { list-style: none; display: grid; gap: 12px; }
+.oat-step { display: grid; gap: 4px; }
+.oat-step .check { align-items: start; }
+.oat-text { font-size: .98rem; margin-top: 3px; }
+.oat-step .check:has(input:checked) .lbl strong { text-decoration: none; }
+.oat-timer { padding: 12px; border-radius: var(--r-m); background: var(--card); border: 1px solid var(--line); }
+.oat-timer .btn { padding-inline: 6px; font-size: .92rem; }
+[data-oat-min][aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.oat-time { text-align: center; font-size: 2.6rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#oat-timer-msg { text-align: center; }
+@media (max-width: 359px) { .oat-hero { grid-template-columns: minmax(0, 1fr); } .oat-hero > svg { display: none; } }
