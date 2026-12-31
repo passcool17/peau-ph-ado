@@ -35,7 +35,7 @@ Version **1.2.0** (31 déc. 2026, préparée en local, pas encore publiée). La 
 | 4 | Acne: Tips for managing | American Academy of Dermatology | s. d. |
 | 5 | Moisturizer: Why you may need it if you have acne | American Academy of Dermatology | s. d. |
 | 6 | How to pick the right moisturizer for your skin | American Academy of Dermatology | s. d. |
-| 7 | Sunscreen FAQs | American Academy of Dermatology | s. d. |
+| 7 | Shade, clothing, and sunscreen | American Academy of Dermatology | s. d. |
 | 8 | Acne | Association canadienne de dermatologie | 2026 |
 | 9 | Acné : fiche d’information pour les patients (PDF) | Association canadienne de dermatologie | 2026 |
 | 10 | Mythes et acné : conseils pour les patients | Dermato-INFO, Société française de dermatologie | 2024 |
@@ -78,18 +78,23 @@ Les liens des sources PubMed mènent aux résumés servis par NCBI E-utilities, 
 - **Série de jours** : dans Ma routine, une fleur pousse avec la série (graine, pousse, tige, bouton, fleur, fleur épanouie) quand la routine du matin et du soir est complète. Le nettoyant du matin reste optionnel. Le record est gardé, et un jour manqué donne un message doux, sans reproche.
 - **Vérificateur d’étiquette** (`#/etiquette`, depuis Lire un ingrédient ou l’accueil) : outil d’information. On colle une liste INCI ; il signale le parfum, des allergènes de parfum (limonène, linalol, citronellol, géraniol…), l’alcool dénaturé (selon sa place), le SLS, le SLES, les huiles essentielles, les acides exfoliants et le menthol ou le camphre, et montre les ingrédients souvent appréciés (glycérine, céramides, niacinamide, panthénol, acide hyaluronique…). Bouton « Essayer avec un exemple » : la liste d’Atoderm Gel douche déjà dans l’appli.
 - **Rappel doux** (`#/rappel`, depuis Ma routine ou l’accueil) : notification à l’heure choisie, par l’API Notification et le service worker, sans serveur ni tiers. L’écran dit clairement qu’Android ne la garantit que si l’appli est ouverte ou récemment active. Solutions de rechange : fichier `.ics` quotidien et conseil de mettre une alarme.
-- **Voix québécoise** : boutons « Écouter » par étape (recette d’avoine, guide de nettoyage, routine matin et soir) et option « Enchaîner les étapes ». Les boutons restent cachés tant que `audio/manifest.json` ne liste pas les fichiers. Script : `audio/SCRIPT-voix.md` (18 clips). Les clips téléchargés sont gardés hors ligne. La lecture s’arrête quand on change de vue.
+- **Voix québécoise** : boutons « Écouter » par étape (recette d’avoine, guide de nettoyage, routine matin et soir) et option « Enchaîner les étapes ». Les boutons restent cachés tant que `audio/manifest.json` ne liste pas les fichiers. Script : `audio/SCRIPT-voix.md` (18 clips). Les 18 clips sont inclus et mis en cache à l’installation pour une écoute hors ligne. La lecture s’arrête quand on change de vue.
 - Sources ajoutées : 6 (FDA : étiquetage, allergènes, parfums, AHA ; DermNet : acide salicylique, peau sèche), toutes vérifiées HTTP 200 le 31 déc. 2026.
 
 Phrases de la 1.2.0 gardées sans source propre : les seuils de comparaison du journal, les paliers de la fleur, la limite des notifications sur Android (comportement du navigateur, non vérifié sur un vrai téléphone), le conseil de demander à un adulte avant des acides exfoliants à 13 ans, et les rôles généraux de l’allantoïne et du bisabolol.
 
+- **Corrections après le test de la 1.1.0** : lien « Aller au contenu » qui garde la page ouverte ; mise à jour dès le premier rechargement ; remise à zéro des listes à minuit sans recharger ; onglets dont le texte grandit (icônes seules avec noms accessibles si le texte est très grand) ; repère du Labo au-dessus du curseur ; lavage après le sport ou une forte transpiration ; lien AAD sur le soleil remplacé ; image de partage avec des marges ; noms distincts pour la comparaison des nettoyants.
+
 ## Tests
 
 - `node tests/check.mjs` : contenu demandé, quiz, sources, précache du service worker, manifeste, balises de partage, aucune ressource externe.
+- `node tests/qa-fixes.mjs` : corrections du rapport QA, avec son propre serveur local, dont la mise à jour depuis la 1.1.0 (git) et le passage de minuit.
+- `node tests/voice.mjs [URL]` : les 18 clips réels, lecture, enchaînement, arrêt en quittant la vue, hors ligne.
+- `node tests/sources.mjs` : vérifie en ligne que chaque source répond 200 sans redirection vers une autre page.
 - `node tests/e2e.mjs [URL]` : toutes les vues à 412×915, routine et quiz gardés, minuteur, labo, hors ligne, paysage, bureau, texte à 200 %, axe.
 
 ## Prochaines étapes
 
-- Faire vérifier la 1.1.0 en ligne par le Testeur QA, puis publier la 1.2.0 seulement sur demande.
-- Faire enregistrer les 18 clips de `audio/SCRIPT-voix.md` et les lister dans `audio/manifest.json`.
+- Publier la 1.2.0 et le Portail 1.5.34 seulement sur demande, puis faire vérifier en ligne par le Testeur QA.
+- Écouter et faire valider les 18 clips de voix intégrés.
 - Essai sur un vrai S20 FE (installation, vibration, notifications, lecture audio).

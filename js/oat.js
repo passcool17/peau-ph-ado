@@ -1,9 +1,11 @@
 // Recette maison : lait ou pâte d’avoine pour le visage.
 export const OAT_SOURCE = { id: 'oat-derm', title: 'Oatmeal', org: 'DermNet', year: '2023', url: 'https://dermnetnz.org/topics/oatmeal', note: '' };
 
+export const OAT_AMOUNT = '2 cuillères à soupe';
+
 export const OAT = {
   ingredients: [
-    '2 cuillères à soupe de flocons d’avoine nature, sans sucre ni arôme, ou d’avoine finement moulue',
+    OAT_AMOUNT + ' de flocons d’avoine nature, sans sucre ni arôme, ou d’avoine finement moulue',
     'De l’eau tiède ou froide : environ 4 cuillères à soupe pour une pâte, ou un demi-verre pour un lait',
     'Facultatif : 1 petite cuillère de miel (pas de miel si tu y es allergique)',
   ],

@@ -48,6 +48,20 @@
 </dialog>
 <div id="live" class="sr-only" role="status" aria-live="polite"></div>
 <noscript><p class="noscript">Cette appli a besoin de JavaScript pour être interactive. Active JavaScript dans ton navigateur.</p></noscript>
+<script>
+// Dans index.html (réseau d’abord, même avec l’ancien service worker) : recharge une seule fois quand une nouvelle version prend le contrôle.
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  var hadController = !!navigator.serviceWorker.controller;
+  var reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadController) { hadController = true; return; }
+    if (reloading) return;
+    reloading = true;
+    location.reload();
+  });
+})();
+</script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

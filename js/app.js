@@ -221,6 +221,7 @@ function viewRoutine() {
     '<section class="card ring-wrap" aria-label="Progression du jour"><div id="ring-slot">' + ringHtml(n, allIds.length) + '</div>' +
       '<div class="stack" style="gap:4px"><strong id="routine-status">' + (n === allIds.length ? 'Bravo, routine complète !' : pl(n, 'étape') + ' sur ' + allIds.length + ' aujourd’hui') + '</strong>' +
       '<span class="small muted row" id="streak-line">' + icon('flame') + ' ' + streakText() + '</span></div></section>' +
+    voiceBar(ROUTINE_CLIPS[routineTab]) +
     '<div class="seg" role="tablist" aria-label="Matin ou soir">' +
       '<button type="button" role="tab" id="tab-matin" aria-controls="panel-routine" aria-selected="' + (routineTab === 'matin') + '">' + icon('sun') + ' Matin</button>' +
       '<button type="button" role="tab" id="tab-soir" aria-controls="panel-routine" aria-selected="' + (routineTab === 'soir') + '">' + icon('moon') + ' Soir</button></div>' +
@@ -228,7 +229,6 @@ function viewRoutine() {
     '<p class="small muted">' + (routineTab === 'matin' ? 'Le matin : le nettoyant est optionnel. La crème solaire, elle, se met chaque matin.' : 'Le soir : le nettoyage est essentiel.') + '</p>' +
     '<a class="card row between prod-link" href="#/nettoyant"><span><strong>Analyser un nettoyant</strong><br><span class="small muted">Bioderma Atoderm Gel douche : ingrédients, comparaison et conseils</span></span>' + icon('right') + '</a>' +
     streakCardHtml() +
-    voiceBar([...ROUTINE_CLIPS.matin, ...ROUTINE_CLIPS.soir]) +
     '<div class="tool-links"><a class="card tool-link" href="#/journal">' + icon('notebook') + '<span><strong>Journal de peau</strong><span class="small muted">Note tes rougeurs, boutons et sécheresse</span></span></a>' +
     '<a class="card tool-link" href="#/rappel">' + icon('bell') + '<span><strong>Rappel doux</strong><span class="small muted">Un rappel pour ta routine du soir</span></span></a></div>' +
     '<a class="btn secondary" href="#/naturel">' + icon('leaf') + ' Voir la routine au naturel</a>' +
@@ -525,7 +525,7 @@ function viewProduct() {
     '<section class="card stack">' + PRODUCT_BLOCKS.map(blockHtml).join('') + '</section>' +
     '<section class="card stack" id="compare" aria-labelledby="compare-title"><h2 id="compare-title" tabindex="-1">Comparer trois nettoyants</h2>' +
       '<p class="small muted">Les trois nettoyants sont proposés comme exemples.</p>' +
-      '<div class="cmp-wrap" tabindex="0" role="region" aria-labelledby="compare-title"><table class="cmp"><thead><tr><th scope="col">Critère</th>' +
+      '<div class="cmp-wrap" tabindex="0" role="region" aria-label="Tableau comparatif des trois nettoyants"><table class="cmp"><thead><tr><th scope="col">Critère</th>' +
       COMPARE_PRODUCTS.map((p, i) => '<th scope="col"><span>' + (i === 2 ? 'CeraVe' : 'Bioderma') + '</span>' + esc(p.replace('CeraVe ', '')) + '</th>').join('') +
       '</tr></thead><tbody>' + COMPARE.map((r) => '<tr><th scope="row">' + esc(r[0]) + '</th>' + r.slice(1).map((c) => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
       '<p class="small"><strong>Sensibio Gel moussant.</strong> ' + esc(PRICE) + '</p>' +
@@ -674,6 +674,7 @@ main.addEventListener('change', (e) => {
   if (c.checked) d.push(i);
   store.oat.done = d;
   save(); buzz();
+  document.querySelectorAll('input[data-oat]').forEach((x) => { x.checked = d.includes(Number(x.dataset.oat)); });
   $('#oat-progress').textContent = oatProgress();
   $('#oat-meter').style.transform = 'scaleX(' + (d.length / OAT.steps.length) + ')';
   announce(oatProgress());
@@ -852,10 +853,20 @@ function voiceIdsForView() {
   const v = main.querySelector('[data-view]')?.dataset.view;
   if (v === 'guide') return GUIDE_CLIPS;
   if (v === 'oat') return OAT_CLIPS;
-  if (v === 'routine') return [...ROUTINE_CLIPS.matin, ...ROUTINE_CLIPS.soir];
+  if (v === 'routine') return ROUTINE_CLIPS[routineTab];
   return [];
 }
 setVoiceListener((id, playing) => {
+  // Le guide montre une seule étape : avancer aussi l’écran quand la voix enchaîne.
+  if (playing && id.startsWith('guide-') && main.querySelector('[data-view="guide"]') && !main.querySelector('[data-voice="' + id + '"]')) {
+    const n = GUIDE_CLIPS.indexOf(id);
+    if (n >= 0) {
+      if (timer.running) { timer.elapsed = timerElapsed(); timer.running = false; }
+      stopTimerLoop();
+      guideStep = n;
+      main.innerHTML = guideHtml();
+    }
+  }
   document.querySelectorAll('[data-voice="' + id + '"]').forEach((b) => {
     b.setAttribute('aria-pressed', String(playing));
     b.innerHTML = icon(playing ? 'pause' : 'volume') + '<span>' + (playing ? 'Arrêter' : 'Écouter') + '</span>';
@@ -1204,7 +1215,9 @@ const TABS = [
 ];
 function parseHash() { const h = location.hash.replace(/^#\/?/, ''); const [a, b] = h.split('/'); return { a: a || '', b: b || '' }; }
 let lastView = '';
+let renderedDay = '';
 function render() {
+  renderedDay = today();
   stopVoice();
   stopTimerLoop();
   if (timer.running) { timer.elapsed = timerElapsed(); timer.running = false; }
@@ -1233,12 +1246,38 @@ function render() {
   else swap();
   lastView = view + b;
   document.title = view === 'home' ? 'Ma peau et son pH · routine douce pour ados' : title + ' · Ma peau et son pH';
-  $('#tabs').innerHTML = TABS.map(([href, ic, label, group]) => '<a class="tab" href="' + href + '"' + (group.includes(view) ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span></a>').join('');
+  $('#tabs').innerHTML = TABS.map(([href, ic, label, group]) => '<a class="tab" href="' + href + '" aria-label="' + esc(label) + '"' + (group.includes(view) ? ' aria-current="page"' : '') + '>' + icon(ic) + '<span>' + label + '</span></a>').join('');
+  fitTabs();
   if (view === 'learn' && b) requestAnimationFrame(() => $('#sec-' + b)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
   else if (view === 'sources' && b) requestAnimationFrame(() => $('#src-' + b)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
   else window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', render);
+
+// Onglets : le texte grandit en rem ; si un mot ne tient plus, on garde les icônes avec les noms accessibles.
+function fitTabs() {
+  const nav = $('#tabs');
+  nav.classList.remove('compact');
+  const tooBig = [...nav.querySelectorAll('.tab span')].some((s) => {
+    if (s.scrollWidth > s.clientWidth + 1) return true;
+    // mesure chaque mot : un mot plus large que l’onglet serait coupé
+    return s.textContent.split(/\s+/).some((w) => {
+      const rg = document.createRange();
+      const i = s.textContent.indexOf(w);
+      rg.setStart(s.firstChild, i); rg.setEnd(s.firstChild, i + w.length);
+      return rg.getBoundingClientRect().width > s.parentElement.clientWidth + 1;
+    });
+  });
+  nav.classList.toggle('compact', tooBig);
+  const h = Math.ceil(nav.getBoundingClientRect().height);
+  if (h) document.body.style.paddingBottom = 'calc(' + h + 'px + 16px)';
+}
+window.addEventListener('resize', fitTabs);
+document.fonts?.ready.then(fitTabs);
+if (window.ResizeObserver) new ResizeObserver(() => { if (!fitTabs.busy) { fitTabs.busy = true; fitTabs(); fitTabs.busy = false; } }).observe(document.documentElement);
+new MutationObserver(fitTabs).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+new MutationObserver(fitTabs).observe(document.head, { childList: true, subtree: true, characterData: true });
+
 
 // ---------- interactions ----------
 main.addEventListener('click', (e) => {
@@ -1252,10 +1291,10 @@ main.addEventListener('click', (e) => {
     document.querySelectorAll('[data-ingchip]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.ingchip === ingPick)));
     $('#ing-detail').innerHTML = ingDetail(ingPick); return;
   }
-  if (t.id === 'tab-matin' || t.id === 'tab-soir') { routineTab = t.id === 'tab-matin' ? 'matin' : 'soir'; buzz(); main.innerHTML = viewRoutine(); $('#tab-' + routineTab).focus(); return; }
+  if (t.id === 'tab-matin' || t.id === 'tab-soir') { stopVoice(); routineTab = t.id === 'tab-matin' ? 'matin' : 'soir'; buzz(); main.innerHTML = viewRoutine(); $('#tab-' + routineTab).focus(); return; }
   if (t.dataset.lab) { const x = LAB.find((y) => y.id === t.dataset.lab); labPick = x.id; labPh = x.ph; buzz(); refreshLab(); announce(x.name + ', pH ' + x.range); return; }
-  if (t.id === 'g-next') { guideStep = Math.min(GUIDE.length - 1, guideStep + 1); buzz(); main.innerHTML = guideHtml(); ($('#g-next') || $('#g-finish'))?.focus(); return; }
-  if (t.id === 'g-prev') { guideStep = Math.max(0, guideStep - 1); buzz(); main.innerHTML = guideHtml(); $('#g-prev').focus(); return; }
+  if (t.id === 'g-next') { stopVoice(); guideStep = Math.min(GUIDE.length - 1, guideStep + 1); buzz(); main.innerHTML = guideHtml(); ($('#g-next') || $('#g-finish'))?.focus(); return; }
+  if (t.id === 'g-prev') { stopVoice(); guideStep = Math.max(0, guideStep - 1); buzz(); main.innerHTML = guideHtml(); $('#g-prev').focus(); return; }
   if (t.id === 'g-finish') { store.guideDone = (store.guideDone || 0) + 1; save(); buzz([10, 50, 10]); guideStep = 0; timer = { running: false, elapsed: 0, start: 0, raf: 0, buzzed: false }; location.hash = '#/routine'; return; }
   if (t.id === 't-toggle') {
     if (timer.running) { timer.elapsed = timerElapsed(); timer.running = false; stopTimerLoop(); }
@@ -1306,12 +1345,61 @@ main.addEventListener('input', (e) => {
   labPh = Math.round(Number(e.target.value) * 10) / 10;
   refreshLab();
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+// Changement de jour avec l’appli ouverte : on affiche le nouveau jour sans recharger.
+function checkDay() {
+  if (!renderedDay || renderedDay === today()) return false;
+  const y = window.scrollY;
+  const opened = [...main.querySelectorAll('details')].map((d) => [d.id, d.open]);
+  closeSheet();
+  render();
+  [...main.querySelectorAll('details')].forEach((d, i) => { if (opened[i] && opened[i][0] === d.id) d.open = opened[i][1]; });
+  window.scrollTo(0, y);
+  announce('Nouveau jour : les listes du jour repartent à zéro.');
+  return true;
+}
+function dailyBox(el) {
+  if (!(el instanceof Element)) return null;
+  const sel = 'input[data-step], input[data-nat], input[data-oat]';
+  const input = el.matches(sel) ? el : el.closest('label')?.querySelector(sel);
+  if (!input) return null;
+  for (const a of ['data-step', 'data-nat', 'data-oat']) if (input.hasAttribute(a)) return 'input[' + a + '="' + input.getAttribute(a) + '"]';
+  return null;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (!checkDay()) render(); } });
+window.addEventListener('focus', () => checkDay());
+window.addEventListener('pageshow', () => checkDay());
+setInterval(() => { if (!document.hidden) checkDay(); }, 30000);
+document.addEventListener('click', (e) => {
+  if (e.target.closest?.('.skip')) return;
+  const box = dailyBox(e.target);
+  const inMain = main.contains(e.target);
+  if (!checkDay()) return;
+  if (!inMain) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (box) {
+    const n = main.querySelector(box);
+    if (n) { n.click(); n.focus({ preventScroll: true }); }
+  }
+}, true);
+for (const type of ['change', 'input']) document.addEventListener(type, (e) => {
+  if (!main.isConnected) return;
+  if (checkDay()) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+document.addEventListener('submit', () => checkDay(), true);
+
+$('.skip').addEventListener('click', (e) => {
+  e.preventDefault();
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: 'start', behavior: 'instant' });
+});
+window.addEventListener('hashchange', () => { if (location.hash === '#main') main.focus(); });
+
 
 render();
 loadVoice().then(() => { if (voiceAny([...GUIDE_CLIPS, ...OAT_CLIPS, ...ROUTINE_CLIPS.matin, ...ROUTINE_CLIPS.soir])) render(); });
 scheduleReminder();
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {}); });
 }

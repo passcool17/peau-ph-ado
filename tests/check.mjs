@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 // Contrôle statique de « Ma peau et son pH ». Usage : node tests/check.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -126,7 +127,7 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
 // v1.2.0
 {
   const nat = rd('js/natural.js');
-  ok(nat.includes('2 cuillères à soupe d’avoine colloïdale') && !/mélange une cuillère d’avoine/.test(nat), 'avoine : même quantité (2 cuillères à soupe) que la recette');
+  ok(JSON.stringify(NATURAL).includes('2 cuillères à soupe d’avoine colloïdale') && !/mélange une cuillère d’avoine/.test(JSON.stringify(NATURAL)), 'avoine : même quantité (2 cuillères à soupe) que la recette');
   ok(JSON.stringify(OAT.ingredients).includes('2 cuillères à soupe de flocons'), 'recette : 2 cuillères à soupe');
   const css = rd('css/style.css');
   ok(/\.hero-art \{[^}]*min\(208px/.test(css) && !css.includes('.hero-art { display: none; }'), 'accueil : illustration agrandie et visible');
@@ -144,6 +145,7 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   const files = [...script.matchAll(/\x60((?:recette|guide|routine-matin|routine-soir)-\d\d)\.mp3\x60/g)].map((m) => m[1]);
   ok(files.length === 18 && new Set(files).size === 18, 'script voix : 18 clips (' + files.length + ')');
   ok(!new RegExp('cam' + 'ille', 'i').test(script), 'script voix sans prénom');
+  ok(JSON.stringify(man.clips) === JSON.stringify(files.map((f) => f + '.mp3')) && man.clips.every((f) => fs.existsSync(path.join(root, 'audio', f)) && fs.statSync(path.join(root, 'audio', f)).size > 1000), 'manifeste audio : les 18 clips du script existent');
   for (const r of LABEL_RULES) for (const id of r.src) ok(ids.has(id), 'source étiquette inconnue ' + id);
   const ex = analyzeLabel(INCI.map((g) => g.inci).join(', '));
   const hit = (name) => ex.find((x) => x.raw === name)?.hits.map((h) => h.id) || [];
@@ -161,6 +163,33 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   ok(late[6].hits[0]?.kind === 'modere', 'alcool dénaturé en fin de liste : à regarder');
   ok(parseInci('Ingrédients : Aqua; Glycerin\nParfum.').length === 3, 'découpe de la liste');
   ok(rd('sw.js').includes("const CACHE = 'peau-ph-ado-' + VERSION;"), 'cache 1.2.0');
+}
+
+
+// corrections du rapport QA de la 1.1.0
+{
+  const { OAT_AMOUNT } = await import('../js/oat.js');
+  const natTxt = JSON.stringify(NATURAL);
+  const recipe = OAT.ingredients[0];
+  const m2 = natTxt.match(/mélange (.+?) d’avoine colloïdale/);
+  const m1 = recipe.match(/^(.+?) de flocons/);
+  ok(OAT_AMOUNT === '2 cuillères à soupe' && m1 && m2 && m1[1] === OAT_AMOUNT && m2[1] === OAT_AMOUNT, 'avoine : quantité commune à la recette et à la routine naturelle');
+
+  const extra = 'et après le sport ou si tu as beaucoup transpiré';
+  const freq = SECTIONS.flatMap((s) => s.blocks).find((b) => b.h === 'À quelle fréquence ?');
+  ok(freq && freq.text.includes('Maximum 2 fois par jour') && freq.text.includes(extra) && freq.src.includes('aad-wash'), 'fréquence : lavage après le sport ou la transpiration, source AAD');
+  const fq = QUIZ.find((q) => /se laver le visage, au maximum/.test(q.q));
+  ok(fq && fq.why.includes(extra) && fq.src.includes('aad-wash'), 'quiz : lavage après le sport ou la transpiration, source AAD');
+
+  const sun = SOURCES.find((s) => s.id === 'aad-sun');
+  ok(sun && sun.url === 'https://www.aad.org/public/everyday-care/sun-protection/shade-clothing-sunscreen' && !rd('js/data.js').includes('sunscreen-faqs'), 'source soleil : adresse AAD stable');
+  ok(rd('README.md').includes('| 7 | ' + sun.title + ' |'), 'source soleil : titre identique dans le README');
+
+  const png = fs.readFileSync(path.join(root, 'og-card.png'));
+  ok(png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, 'og-card : 1200×630');
+  const pixels = execFileSync('python3', ['-c', "from PIL import Image; im=Image.open('og-card.png').convert('RGB'); cols={(224,103,95),(240,181,90),(140,194,122),(95,179,176),(109,111,184)}; pts=[(x,y) for y in range(440,630) for x in range(700,1200) if im.getpixel((x,y)) in cols]; print(min(p[0] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))"], { cwd: root, encoding: 'utf8' }).trim().split(' ').map(Number);
+  ok(pixels[0] >= 780 && pixels[1] <= 1120 && pixels[2] <= 570, 'og-card : pixels de la barre éloignés du bord droit (' + pixels.join(',') + ')');
+  ok(app.includes('aria-label="Tableau comparatif des trois nettoyants"'), 'comparaison : noms de repères distincts');
 }
 
 // illustration et confidentialité

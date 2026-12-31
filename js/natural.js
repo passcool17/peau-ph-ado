@@ -1,4 +1,5 @@
 // Onglet « Au naturel » : soins simples avec ce qu’on trouve à la maison.
+import { OAT_AMOUNT } from './oat.js';
 const pm = (id) => 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=' + id + '&rettype=abstract&retmode=text';
 
 export const NATURAL_SOURCES = [
@@ -26,7 +27,7 @@ export const NATURAL = [
       { h: 'Le matin : de l’eau tiède', type: 'p', text: 'Rince ton visage avec de l’eau tiède seulement. C’est souvent suffisant quand tu te réveilles.', src: ['aad-wash'] },
       { h: 'Le soir : choisis une seule méthode', type: 'list', items: [
         'Eau tiède seule : rince doucement ton visage.',
-        '« Lait d’avoine » : mélange 2 cuillères à soupe d’avoine colloïdale (ou de flocons d’avoine nature moulus très finement) avec de l’eau tiède pour faire une pâte souple. Pose-la sans frotter, puis rince.',
+        '« Lait d’avoine » : mélange ' + OAT_AMOUNT + ' d’avoine colloïdale (ou de flocons d’avoine nature moulus très finement) avec de l’eau tiède pour faire une pâte souple. Pose-la sans frotter, puis rince.',
         'Miel brut, de temps en temps : étale une fine couche, laisse-la quelques minutes et rince à l’eau tiède. C’est un masque occasionnel, pas un traitement contre l’acné.',
       ], src: ['oatmeal', 'fda-oat', 'honey'] },
       { h: 'Sèche en tamponnant', type: 'p', text: 'Tamponne ton visage avec une serviette propre et douce. Ne frotte pas.', src: ['aad-wash'] },

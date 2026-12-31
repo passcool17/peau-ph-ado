@@ -26,15 +26,19 @@ for t in ['Quiz', 'Routine', 'Guide pas à pas', 'Labo du pH']:
     x += w + 56
 # face art : même illustration SVG que dans l’appli (rendu par tools/render-icons.mjs)
 from PIL import Image as _Image
-av = _Image.open('tools/avatar-og.png').convert('RGBA').resize((370, 370), _Image.Resampling.LANCZOS)
-im.paste(av, (805, 85), av)
+av = _Image.open('tools/avatar-og.png').convert('RGBA').resize((340, 340), _Image.Resampling.LANCZOS)
+im.paste(av, (800, 85), av)
 # scale
-bx0, bx1, by = 800, 1150, 520
-d.rounded_rectangle((bx0 - 10, by - 12, bx1 + 10, by + 40), radius=26, fill='#ffffff')
+bx0, bx1, by = 820, 1100, 500
+d.rounded_rectangle((bx0 - 20, by - 22, bx1 + 20, by + 50), radius=26, fill='#ffffff')
 segs = [('#e0675f', 0, .33), ('#f0b35a', .33, .45), ('#8cc27a', .45, .52), ('#5fb3b0', .52, .62), ('#6d6fb8', .62, 1)]
+bar = _Image.new('RGBA', (bx1 - bx0, 29), (0, 0, 0, 0))
+bd = ImageDraw.Draw(bar)
 for col, a, b in segs:
-    d.rectangle((bx0 + (bx1 - bx0) * a, by, bx0 + (bx1 - bx0) * b, by + 28), fill=col)
-d.rounded_rectangle((bx0, by, bx1, by + 28), radius=14, outline=None)
+    bd.rectangle((round((bx1 - bx0) * a), 0, round((bx1 - bx0) * b), 28), fill=col)
+mask = _Image.new('L', bar.size, 0)
+ImageDraw.Draw(mask).rounded_rectangle((0, 0, bar.size[0] - 1, bar.size[1] - 1), radius=14, fill=255)
+im.paste(bar, (bx0, by), mask)
 kx = bx0 + (bx1 - bx0) * (5 / 14)
 d.ellipse((kx - 24, by - 10, kx + 24, by + 38), fill='#ffffff', outline='#2f6f68', width=7)
 im.save('og-card.png', optimize=True)

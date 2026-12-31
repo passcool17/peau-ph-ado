@@ -338,6 +338,7 @@ ok(ext.length === 0, 'aucune requête externe ' + JSON.stringify(ext));
   ok(art360 && (await overflow(p)) <= 0, 'accueil 360 px : illustration visible, pas de débordement');
   await p.setViewportSize({ width: 412, height: 915 });
   await p.goto(base + '#/naturel', { waitUntil: 'networkidle' });
+  await p.waitForSelector('main [data-view=natural]');
   const natTxt = await p.$eval('main', (e) => e.textContent);
   ok(natTxt.includes('2 cuillères à soupe d’avoine colloïdale') && !natTxt.includes('une cuillère d’avoine'), 'routine naturelle : 2 cuillères à soupe d’avoine');
 
@@ -428,10 +429,22 @@ ok(ext.length === 0, 'aucune requête externe ' + JSON.stringify(ext));
   ok((await p.inputValue('#rem-time')) === '21:15', 'rappel : heure gardée');
   await p.screenshot({ path: OUT + tag + '-rappel.png', fullPage: true });
 
-  // voix : cachée tant qu’aucun clip
-  for (const r of ['#/guide', '#/avoine', '#/routine']) {
-    await p.goto(base + r, { waitUntil: 'networkidle' }); await p.waitForTimeout(500);
-    ok((await p.$$('[data-voice]')).length === 0, 'voix cachée sans fichiers audio : ' + r);
+  // voix : les vrais clips sont visibles ; manifeste vide simulé = boutons cachés
+  {
+    await p.goto(base + '#/routine', { waitUntil: 'networkidle' }); await p.waitForSelector('main [data-view="routine"]');
+    const morningVoices = await p.click('#tab-matin').then(() => p.$$('[data-voice]:visible')).then((x) => x.length);
+    const eveningVoices = await p.click('#tab-soir').then(() => p.$$('[data-voice]:visible')).then((x) => x.length);
+    ok(morningVoices === 3 && eveningVoices === 2, 'voix : 3 boutons le matin et 2 le soir');
+  }
+  {
+    const empty = await b.newContext({ viewport: { width: 412, height: 915 }, serviceWorkers: 'block' });
+    const ep = await empty.newPage();
+    await ep.route('**/audio/manifest.json', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ clips: [] }) }));
+    for (const r of ['#/guide', '#/avoine', '#/routine']) {
+      await ep.goto(base + r, { waitUntil: 'networkidle' }); await ep.waitForTimeout(500);
+      ok((await ep.$$('[data-voice]')).length === 0, 'voix cachée sans fichiers audio : ' + r);
+    }
+    await empty.close();
   }
   const vc = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-CA' });
   const vp = await vc.newPage();
