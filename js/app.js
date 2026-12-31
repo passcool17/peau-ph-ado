@@ -1054,7 +1054,7 @@ function labelResultsHtml() {
   if (!res.length) return '<p class="callout">Je n’ai pas trouvé d’ingrédients. Sépare-les par des virgules, comme sur l’étiquette.</p>';
   const count = (kind) => res.filter((x) => x.hits.some((h) => h.kind === kind)).length;
   const flagged = res.filter((x) => x.hits.length).length;
-  return '<p id="label-summary" role="status"><strong>' + pl(res.length, 'ingrédient') + ' lus.</strong> ' +
+  return '<p id="label-summary" role="status"><strong>' + pl(res.length, 'ingrédient') + (res.length > 1 ? ' lus.' : ' lu.') + '</strong> ' +
       (flagged ? count('attention') + ' à surveiller, ' + count('modere') + ' à regarder, ' + count('bon') + ' souvent apprécié' + (count('bon') > 1 ? 's' : '') + '.' : 'Aucun des ingrédients suivis par cet outil n’a été trouvé.') + '</p>' +
     '<ol class="label-list">' + res.map((x) => '<li class="' + (x.hits.length ? x.hits[0].kind : '') + '"><span class="pos" aria-hidden="true">' + x.pos + '</span><div class="stack" style="gap:4px"><strong>' + esc(x.raw) + '</strong>' +
       x.hits.map((h) => '<div class="hit ' + h.kind + '"><span class="inci-flag ' + (h.kind === 'bon' ? 'ok' : 'attention') + '">' + icon(h.kind === 'bon' ? 'check' : h.kind === 'modere' ? 'info' : 'alert') + KIND_LABEL[h.kind] + ' · ' + esc(h.name) + '</span><p>' + esc(h.why) + '</p>' + srcLine(h.src) + '</div>').join('') +

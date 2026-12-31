@@ -6,7 +6,7 @@ Application web mobile (PWA) éducative en français, pour les ados de 13 ans : 
 
 ## État
 
-Version **1.2.0** (31 déc. 2026, publiée en ligne, commit `c62f4ff`, cache `peau-ph-ado-1.2.0`). Tests en ligne à 412×915 : 199 e2e, 51 corrections QA et 39 voix réussis, aucun échec. HTML, CSS et JavaScript simples, sans étape de build, sans dépendance externe ni CDN. Aucun compte, aucun suivi, aucune requête vers un autre site (sauf si on touche un lien de la page Sources). Routine, série, scores, journal de peau et heure du rappel restent dans le navigateur (`localStorage`, clé `peau.v1`).
+Version **1.2.1** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape de build, sans dépendance externe ni CDN. Aucun compte, aucun suivi, aucune requête vers un autre site (sauf si on touche un lien de la page Sources). Routine, série, scores, journal de peau et heure du rappel restent dans le navigateur (`localStorage`, clé `peau.v1`).
 
 ## Fonctions
 
@@ -71,7 +71,7 @@ Version **1.2.0** (31 déc. 2026, publiée en ligne, commit `c62f4ff`, cache `pe
 
 Les liens des sources PubMed mènent aux résumés servis par NCBI E-utilities, parce que PubMed et l’éditeur répondent 403 aux vérifications automatiques. Phrases gardées sans source propre : « Introduis un produit à la fois », les rôles de la niacinamide, de la glycérine et du panthénol, et la liste d’exemples de produits. Au naturel : recettes maison (doses et durée des masques), thé vert, concombre, pH du citron, dentifrice, sommeil, boire de l’eau, respiration, nettoyage du téléphone et allergies alimentaires. Mon nettoyant : prix Jean Coutu non revérifié (403), rôle général des ingrédients secondaires, utilisation une fois par jour en hiver. Recette d’avoine : quantités, filtration, durée du masque et préparation fraîche à chaque fois.
 
-## Version 1.2.0 (locale)
+## Version 1.2.0
 
 - **Corrections** : l’illustration de l’accueil est plus grande (environ 208 px de large au lieu de 118) et placée au-dessus du titre, sur toutes les largeurs de téléphone. La routine naturelle dit maintenant « 2 cuillères à soupe » d’avoine, comme la recette.
 - **Journal de peau** (`#/journal`, depuis Ma routine ou l’accueil) : rougeurs, boutons et sécheresse, un toucher par ligne (Aucune, Un peu, Moyen, Beaucoup), plus des pastilles facultatives « Ce que j’ai fait ou essayé ». Graphique des 14 ou 30 derniers jours, tableau, et « Ce qui semble aider » : comparaison prudente des jours avec et sans un geste (au moins 2 jours de chaque côté, au moins 4 jours notés), formulée avec « semble », jamais comme une preuve. Export en fichier JSON et effacement avec confirmation. Tout reste dans `localStorage`.
@@ -85,17 +85,23 @@ Phrases de la 1.2.0 gardées sans source propre : les seuils de comparaison du j
 
 - **Corrections après le test de la 1.1.0** : lien « Aller au contenu » qui garde la page ouverte ; mise à jour dès le premier rechargement ; remise à zéro des listes à minuit sans recharger ; onglets dont le texte grandit (icônes seules avec noms accessibles si le texte est très grand) ; repère du Labo au-dessus du curseur ; lavage après le sport ou une forte transpiration ; lien AAD sur le soleil remplacé ; image de partage avec des marges ; noms distincts pour la comparaison des nettoyants.
 
+## Version 1.2.1
+
+- La voix enchaîne toutes les étapes, même après avoir écouté une autre section.
+- La voix s’arrête quand la page est cachée ou qu’on change d’onglet du navigateur.
+- Le vérificateur d’étiquette écrit « 1 ingrédient lu » ou « 2 ingrédients lus ».
+
 ## Tests
 
 - `node tests/check.mjs` : contenu demandé, quiz, sources, précache du service worker, manifeste, balises de partage, aucune ressource externe.
 - `node tests/qa-fixes.mjs` : corrections du rapport QA, avec son propre serveur local, dont la mise à jour depuis la 1.1.0 (git) et le passage de minuit.
 - `node tests/voice.mjs [URL]` : les 18 clips réels, lecture, enchaînement, arrêt en quittant la vue, hors ligne.
+- `node tests/v121.mjs [URL]` : enchaînement complet entre sections, arrêt quand la page est cachée, singulier et pluriel du vérificateur.
 - `node tests/sources.mjs` : vérifie en ligne que chaque source répond 200 sans redirection vers une autre page.
 - `node tests/e2e.mjs [URL]` : toutes les vues à 412×915, routine et quiz gardés, minuteur, labo, hors ligne, paysage, bureau, texte à 200 %, axe.
 
 ## Prochaines étapes
 
-- Faire vérifier la 1.2.0 en ligne par le Testeur QA.
-- Publier le Portail 1.5.34 (9889e78), préparé en local.
+- Faire vérifier la 1.2.1 en ligne par le Testeur QA.
 - Écouter et faire valider les 18 clips de voix intégrés.
 - Essai sur un vrai S20 FE (installation, vibration, notifications, lecture audio).

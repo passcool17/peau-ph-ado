@@ -72,11 +72,11 @@ await section('mise à jour', async () => {
     served = root;
     p.on('load', () => { loads++; });
     await p.reload({ waitUntil: 'load' });
-    await p.waitForFunction(() => document.querySelector('main')?.textContent.includes('version 1.2.0'), null, { timeout: 10000 }).catch(() => {});
+    await p.waitForFunction(() => document.querySelector('main')?.textContent.includes('version 1.2.1'), null, { timeout: 10000 }).catch(() => {});
     await p.waitForTimeout(1200);
     const v = await version();
     const keys = await p.evaluate(() => caches.keys());
-    ok(v === '1.2.0' && keys.includes('peau-ph-ado-1.2.0'), 'mise à jour : nouvelle interface après un seul rechargement manuel (version ' + v + ', chargements automatiques compris : ' + loads + ') ' + keys.join(','));
+    ok(v === '1.2.1' && keys.includes('peau-ph-ado-1.2.1'), 'mise à jour : nouvelle interface après un seul rechargement manuel (version ' + v + ', chargements automatiques compris : ' + loads + ') ' + keys.join(','));
     ok(loads <= 2, 'mise à jour : pas de boucle de rechargement (' + loads + ')');
     ok(await p.evaluate(() => JSON.parse(localStorage.getItem('peau.v1')).guideDone === 3), 'mise à jour : données conservées');
     const n = loads;

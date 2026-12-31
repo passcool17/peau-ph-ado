@@ -315,7 +315,7 @@ ok(/record : 16\/17/.test(await p.$eval('main', (e) => e.textContent)), 'record 
 // service worker + hors ligne
 await p.goto(base, { waitUntil: 'networkidle' });
 const swState = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
-ok(swState.keys.includes('peau-ph-ado-1.2.0'), 'service worker installé, cache ' + swState.keys.join(','));
+ok(swState.keys.includes('peau-ph-ado-1.2.1'), 'service worker installé, cache ' + swState.keys.join(','));
 await ctx.setOffline(true);
 for (const r of ['#/', '#/naturel', '#/nettoyant', '#/avoine', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources', '#/journal', '#/etiquette', '#/rappel']) {
   await p.goto(base + r, { waitUntil: 'load' }).catch(() => {});
