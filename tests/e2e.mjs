@@ -2,7 +2,7 @@
 import { chromium } from '/workspace/pilier-work/node_modules/playwright-core/index.mjs';
 import fs from 'node:fs';
 const base = (process.argv[2] || 'http://127.0.0.1:8877/').replace(/\/?$/, '/');
-const OUT = '/workspace/qa/peau-ph-ado/2026-12-31-dev/';
+const OUT = process.env.QA_OUT || '/workspace/qa/peau-ph-ado/2026-12-31-v110/';
 fs.mkdirSync(OUT, { recursive: true });
 const tag = base.startsWith('https://') ? 'live' : 'local';
 let pass = 0, fail = 0;
@@ -23,7 +23,7 @@ async function open(opts = {}) {
   return { ctx, p, errs, bad, ext };
 }
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos'];
+const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/naturel', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos'];
 
 // --- portrait 412x915 : toutes les vues ---
 const { ctx, p, errs, bad, ext } = await open();
@@ -102,6 +102,90 @@ await p.goto(base + '#/ingredients', { waitUntil: 'networkidle' });
 await p.click('[data-ingchip="ceramides"]');
 ok(/lipides/.test(await p.$eval('#ing-detail', (e) => e.textContent)), 'ingrédient céramides expliqué');
 
+// --- v1.1.0 : Au naturel ---
+await p.goto(base + '#/', { waitUntil: 'networkidle' });
+for (const width of [412, 360]) {
+  await p.setViewportSize({ width, height: 915 });
+  const tabs = await p.$$eval('#tabs .tab', (els) => els.map((e) => {
+    const b = e.getBoundingClientRect(); const sp = e.querySelector('span'); const rg = document.createRange(); rg.selectNodeContents(sp);
+    const t = rg.getBoundingClientRect();
+    return { label: sp.textContent, w: b.width, h: b.height, fits: t.left >= b.left - .5 && t.right <= b.right + .5 && sp.scrollWidth <= sp.clientWidth + 1 };
+  }));
+  ok(tabs.length === 5 && tabs.every((t) => t.w >= 44 && t.h >= 44 && t.fits), width + ' px : 5 onglets, cibles ≥ 44 px, libellés entiers ' + JSON.stringify(tabs.map((t) => [t.label, Math.round(t.w), t.fits])));
+}
+await p.setViewportSize({ width: 412, height: 915 });
+await p.click('#tabs a[href="#/naturel"]');
+await p.waitForSelector('[data-view="natural"]'); await p.waitForTimeout(600);
+ok((await p.$eval('#tabs [aria-current="page"]', (e) => e.textContent.trim())) === 'Au naturel', 'onglet Au naturel actif');
+ok((await p.$eval('main', (e) => e.textContent)).includes('Pas un avis médical.'), 'Au naturel : avertissement médical');
+await p.screenshot({ path: OUT + tag + '-naturel-accueil.png' });
+
+const { SORT, NATURAL_ROUTINE } = await import('../js/data.js');
+const before = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('peau.v1')).days));
+await p.click('[data-jump="nat-check"]');
+await p.click('label.check:has([data-nat="n-morning"])');
+await p.click('label.check:has([data-nat="n-evening"])');
+ok((await p.$eval('#nat-status', (e) => e.textContent)) === '2 sur ' + NATURAL_ROUTINE.length + ' aujourd’hui', 'checklist naturelle : compteur');
+await p.reload({ waitUntil: 'networkidle' });
+ok(await p.isChecked('[data-nat="n-morning"]') && await p.isChecked('[data-nat="n-evening"]'), 'checklist naturelle gardée après rechargement');
+ok(before === await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem('peau.v1')).days)), 'checklist naturelle séparée de la routine habituelle');
+await p.click('label.check:has([data-nat="n-evening"])');
+ok(!(await p.isChecked('[data-nat="n-evening"]')), 'checklist naturelle : décocher');
+
+async function swipeCard(dir) {
+  await p.locator('#sort-card').scrollIntoViewIfNeeded();
+  await p.waitForTimeout(300);
+  const b = await p.locator('#sort-card').boundingBox();
+  const x = b.x + b.width / 2, y = b.y + b.height / 2;
+  const cdp = await ctx.newCDPSession(p);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let k = 1; k <= 6; k++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dir * k * 20, y }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+  await p.waitForTimeout(250);
+}
+await p.locator('#sort').scrollIntoViewIfNeeded();
+await p.waitForTimeout(700);
+await p.locator('#sort').screenshot({ path: OUT + tag + '-naturel-jeu.png' });
+for (let i = 0; i < SORT.length; i++) {
+  const c = SORT[i];
+  const choice = i === 2 ? !c.good : c.good;
+  if (i < 2) await swipeCard(choice ? 1 : -1);
+  else await p.click('[data-sort="' + (choice ? 'good' : 'avoid') + '"]');
+  const ex = await p.$('.sort-explain');
+  const txt = ex ? await ex.textContent() : '';
+  if (i < 3) ok(txt.includes(c.why) && txt.includes(i === 2 ? 'Pas tout à fait' : 'Bonne réponse'), 'tri carte ' + (i + 1) + (i < 2 ? ' (glissement tactile)' : ' (toucher)') + ' : ' + c.name);
+  if (i === 0) {
+    const aligned = await p.$eval('#sort-next', (e) => { const b = e.getBoundingClientRect(), s = e.querySelector('svg').getBoundingClientRect(); return b.height <= 56 && Math.abs((b.top + b.bottom) / 2 - (s.top + s.bottom) / 2) < 3; });
+    ok(aligned, 'tri naturel : bouton Suivant sur une ligne');
+  }
+  if (i === 1) { await p.waitForTimeout(350); await p.locator('#sort').screenshot({ path: OUT + tag + '-naturel-jeu-reponse.png' }); }
+  await p.click('#sort-next');
+}
+const sortScore = await p.$eval('#sort', (e) => e.textContent);
+ok(sortScore.includes((SORT.length - 1) + '/' + SORT.length), 'tri naturel terminé : ' + (SORT.length - 1) + '/' + SORT.length);
+await p.click('#sort-reset');
+ok((await p.$eval('.sort-name', (e) => e.textContent)) === SORT[0].name, 'tri naturel : rejouer');
+
+await p.$$eval('[data-view="natural"] details', (d) => d.forEach((x) => (x.open = true)));
+await p.waitForTimeout(500);
+ok((await overflow(p)) <= 0, 'Au naturel tout ouvert : pas de débordement');
+await p.locator('#sec-nat-eviter').screenshot({ path: OUT + tag + '-naturel-eviter.png' });
+await p.click('#sec-nat-eviter a[href="#/labo"]');
+await p.waitForSelector('[data-view="lab"]');
+for (const [id, val] of [['lemon', '2,0'], ['bicarb', '8,3']]) {
+  await p.click('[data-lab="' + id + '"]');
+  ok((await p.$eval('.ph-read', (e) => e.textContent)) === val && /fragilisée/.test(await p.$eval('.pill', (e) => e.textContent)), 'labo ' + id + ' : pH ' + val + ', barrière fragilisée');
+}
+
+// anciens scores du quiz sur 10
+await p.goto(base + '#/quiz', { waitUntil: 'networkidle' });
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('peau.v1')); s.quizBest = 8; s.quizLast = 7; delete s.quizTotal; localStorage.setItem('peau.v1', JSON.stringify(s)); });
+await p.reload({ waitUntil: 'networkidle' });
+ok((await p.$eval('main', (e) => e.textContent)).includes('Ton ancien record : 8/10'), 'ancien score du quiz conservé sur 10');
+await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('peau.v1')); s.quizBest = null; s.quizLast = null; delete s.quizLegacy; localStorage.setItem('peau.v1', JSON.stringify(s)); });
+await p.reload({ waitUntil: 'networkidle' });
+
 // quiz complet
 await p.goto(base + '#/quiz', { waitUntil: 'networkidle' });
 await p.click('#q-start');
@@ -113,17 +197,17 @@ for (let i = 0; i < QUIZ.length; i++) {
   await p.click('#q-next');
 }
 const score = await p.$eval('.score-big', (e) => e.textContent);
-ok(score === '9/10', 'score du quiz ' + score);
+ok(score === '12/13', 'score du quiz ' + score);
 await p.screenshot({ path: OUT + tag + '-quiz-resultat.png' });
 await p.reload({ waitUntil: 'networkidle' });
-ok(/record : 9\/10/.test(await p.$eval('main', (e) => e.textContent)), 'record gardé après rechargement');
+ok(/record : 12\/13/.test(await p.$eval('main', (e) => e.textContent)), 'record gardé après rechargement');
 
 // service worker + hors ligne
 await p.goto(base, { waitUntil: 'networkidle' });
 const swState = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
-ok(swState.keys.includes('peau-ph-ado-1.0.0'), 'service worker installé, cache ' + swState.keys.join(','));
+ok(swState.keys.includes('peau-ph-ado-1.1.0'), 'service worker installé, cache ' + swState.keys.join(','));
 await ctx.setOffline(true);
-for (const r of ['#/', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources']) {
+for (const r of ['#/', '#/naturel', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources']) {
   await p.goto(base + r, { waitUntil: 'load' }).catch(() => {});
   await p.reload({ waitUntil: 'load' }).catch(() => {});
   ok((await p.$$eval('h1', (h) => h.length)) === 1, 'hors ligne ' + r);
@@ -138,7 +222,7 @@ await ctx.close();
 // --- paysage et bureau ---
 for (const [w, h, name] of [[915, 412, 'paysage'], [1366, 850, 'bureau']]) {
   const o = await open({ viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000 });
-  for (const r of ['#/', '#/labo', '#/routine']) {
+  for (const r of ['#/', '#/naturel', '#/labo', '#/routine']) {
     await o.p.goto(base + r, { waitUntil: 'networkidle' });
     ok((await overflow(o.p)) <= 0, name + ' ' + r + ' : pas de débordement');
   }
@@ -163,7 +247,7 @@ const axeSrc = fs.readFileSync('/workspace/pilier-work/node_modules/axe-core/axe
 let viol = 0;
 for (const r of routes) {
   await ax.p.goto(base + r, { waitUntil: 'networkidle' }); await ax.p.waitForTimeout(700);
-  if (r.startsWith('#/apprendre')) await ax.p.$$eval('details', (d) => d.forEach((x) => (x.open = true)));
+  if (r.startsWith('#/apprendre') || r === '#/naturel') await ax.p.$$eval('details', (d) => d.forEach((x) => (x.open = true)));
   await ax.p.evaluate(axeSrc);
   const res = await ax.p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa'] })).violations.map((v) => v.id + ':' + v.nodes.length));
   if (res.length) { viol += res.length; console.log('  axe ' + r + ' ' + res.join(', ')); }

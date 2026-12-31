@@ -1,7 +1,7 @@
 // Contrôle statique de « Ma peau et son pH ». Usage : node tests/check.mjs
 import fs from 'node:fs';
 import path from 'node:path';
-import { SOURCES, SECTIONS, QUIZ, ROUTINE, GUIDE, LAB, INGREDIENTS, WORDS } from '../js/data.js';
+import { VERSION, NATURAL, SORT, NATURAL_ROUTINE, SOURCES, SECTIONS, QUIZ, ROUTINE, GUIDE, LAB, INGREDIENTS, WORDS } from '../js/data.js';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 let pass = 0, fail = 0;
@@ -61,9 +61,35 @@ for (const g of INGREDIENTS) for (const id of g.src || []) ok(ids.has(id), 'sour
 ok(ROUTINE.matin.length === 3 && ROUTINE.soir.length === 2, 'routine matin 3 / soir 2');
 ok(ROUTINE.matin.filter((x) => x.optional).length === 1, 'nettoyant du matin optionnel');
 ok(GUIDE.length === 6 && GUIDE.filter((g) => g.timer).length === 1, 'guide 6 étapes, 1 minuteur');
-ok(LAB.length === 4, 'labo : 4 produits');
+ok(LAB.length === 6, 'labo : 6 produits');
 ok(app.includes("localStorage.setItem(KEY"), 'sauvegarde locale');
 ok(app.includes('navigator.vibrate?.('), 'retour haptique');
+
+
+// v1.1.0 : onglet Au naturel
+{
+  const nat = JSON.stringify(NATURAL);
+  const req = ['eau tiède', 'avoine', 'Miel brut', 'Tamponne', 'aloès', 'boucher les pores', '11 h et 15 h', 'crème solaire minérale',
+    'eau fraîche', 'thé vert', 'camomille', 'herbe à poux', 'concombre',
+    'Dors assez', 'Bois de l’eau', 'taie d’oreiller', 'téléphone', 'cheveux', 'boutons', 'stress', 'fruits et des légumes',
+    'Naturel ne veut pas dire doux', 'Jus de citron (pH ≈ 2)', 'Bicarbonate de soude', 'Vinaigre de cidre non dilué', 'dentifrice',
+    'huiles essentielles', 'gommages au sucre ou au sel', 'vapeur', 'cannelle', '24 à 48 heures', 'avant-bras'];
+  for (const r of req) ok(nat.toLowerCase().includes(r.toLowerCase()), 'Au naturel : contenu manquant : ' + r);
+  const sv = fs.readFileSync(path.join(root, 'js/natural.js'), 'utf8');
+  ok(!/CeraVe|Toleriane|Cetaphil|Bioderma|Avène/.test(sv), 'Au naturel : aucun produit de pharmacie');
+  ok(NATURAL.length === 5, 'Au naturel : 5 sections');
+  for (const x of [...NATURAL.flatMap((s) => s.blocks), ...SORT]) for (const id of x.src || []) ok(ids.has(id), 'source Au naturel inconnue ' + id);
+  ok(SORT.length >= 8 && SORT.some((c) => c.good) && SORT.some((c) => !c.good), 'tri naturel : cartes des deux types');
+  ok(new Set(SORT.map((c) => c.id)).size === SORT.length && SORT.every((c) => typeof c.good === 'boolean' && c.why.length > 10), 'tri naturel : cartes valides');
+  ok(NATURAL_ROUTINE.length >= 3, 'checklist naturelle');
+  ok(LAB.find((x) => x.id === 'lemon')?.ph === 2 && LAB.find((x) => x.id === 'bicarb')?.ph === 8.3, 'labo : citron et bicarbonate');
+  ok(QUIZ.length === 13, 'quiz : 10 questions + 3 au naturel');
+  ok(app.includes("['#/naturel', 'leaf', 'Au naturel', ['natural']]"), 'onglet Au naturel dans la navigation');
+  const vn = app.slice(app.indexOf('function viewNatural()'), app.indexOf('function natStatus'));
+  ok(vn.includes('disclaimerBox()'), 'avertissement sur Au naturel');
+  ok(/\.tabs\s*\{[^}]*repeat\(5,/.test(rd('css/style.css')), 'navigation sur 5 colonnes');
+  ok(VERSION === '1.1.0' && rd('sw.js').includes("const VERSION = '" + VERSION + "';") && rd('README.md').includes('Version **' + VERSION + '**'), 'version 1.1.0 identique partout');
+}
 
 // 5. service worker : précache = fichiers publiés
 const sw = rd('sw.js');

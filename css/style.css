@@ -84,7 +84,7 @@ main { max-width: 680px; margin: 0 auto; padding: 4px 16px 8px; }
 /* bottom tabs */
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 6;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px 8px calc(env(safe-area-inset-bottom, 0px) + 6px);
   background: color-mix(in srgb, var(--card) 94%, transparent);
   backdrop-filter: blur(12px);
@@ -321,3 +321,43 @@ details.sec:not([open])::details-content { block-size: 0; }
 
 /* Texte agrandi : l’illustration de l’accueil passe sous le texte pour laisser la largeur aux mots. */
 @media (max-width: 411px) { .hero-grid { grid-template-columns: minmax(0, 1fr); } .hero-art { display: none; } }
+
+/* cinq onglets */
+.tabs { padding-inline: 4px; }
+.tab { padding-inline: 0; min-width: 44px; font-size: min(.78rem, 3vw); letter-spacing: -.01em; }
+.tab span { text-align: center; }
+
+/* au naturel */
+.nat-hero { display: grid; gap: var(--s-4); padding: var(--s-4); border-radius: var(--r-l); background: var(--mint); box-shadow: var(--shadow); }
+.nat-hero-top { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 8px; align-items: center; }
+.nat-hero p { color: var(--ink-2); }
+.nat-art { width: 104px; height: 104px; }
+.nat-jumps, .sort-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.nat-jumps .btn, .sort-actions .btn { padding-inline: 8px; text-align: center; line-height: 1.2; min-height: 48px; }
+.sort-card { display: grid; justify-items: center; gap: 10px; padding: 24px 16px; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--bg); text-align: center; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; transition: transform .25s var(--spring); }
+.sort-card.done { cursor: default; padding-block: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+.sort-card.done .sort-ico { width: 40px; height: 40px; border-radius: 12px; }
+.sort-ico { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; }
+.sort-ico svg.i { width: 32px; height: 32px; }
+.sort-card.done .sort-ico svg.i { width: 22px; height: 22px; }
+.sort-name { font-size: 1.35rem; line-height: 1.2; overflow-wrap: break-word; }
+.sort-card.done .sort-name { font-size: 1.1rem; }
+.ph-tag { padding: 3px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: .92rem; font-weight: 700; }
+.btn.sort-avoid { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+.btn.sort-avoid:active { background: var(--peach); }
+.sort-explain > strong { display: flex; align-items: center; gap: 6px; }
+.sort-explain.right { background: var(--good-soft); }
+.sort-explain.wrong { background: var(--warn-soft); }
+.sort-explain.right > strong { color: var(--good); }
+.sort-explain.wrong > strong { color: var(--warn); }
+.nat-lab { width: 100%; }
+#sort-title:focus, #nat-check-title:focus { outline: none; }
+#sort-title:focus-visible, #nat-check-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 359px) { .nat-hero-top { grid-template-columns: minmax(0, 1fr); } .nat-art { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  #sort .sort-card, #sort .sort-explain { animation: view-in .24s var(--ease); }
+}
+
+/* Le bouton pleine largeur garde son texte et son icône sur la même ligne. */
+.btn.block { display: flex; }
+.sort-actions .btn { flex-direction: column; gap: 2px; padding-block: 8px; border-radius: var(--r-m); font-size: .95rem; }

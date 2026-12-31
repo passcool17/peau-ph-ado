@@ -1,4 +1,4 @@
-import { VERSION, SOURCES, SECTIONS, WORDS, INGREDIENTS, GUIDE, ROUTINE, LAB, QUIZ } from './data.js';
+import { VERSION, SOURCES, SECTIONS, WORDS, INGREDIENTS, GUIDE, ROUTINE, LAB, QUIZ, NATURAL, SORT, NATURAL_ROUTINE } from './data.js';
 
 // ---------- icônes (style Lucide, SVG local) ----------
 const P = {
@@ -58,7 +58,11 @@ const KEY = 'peau.v1';
 const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const shiftDay = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return today(new Date(y, m - 1, d + n)); };
 function load() {
-  try { return { days: {}, quizBest: null, quizLast: null, guideDone: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+  try {
+    const s = { days: {}, quizBest: null, quizLast: null, guideDone: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+    if (!s.quizTotal && (s.quizBest !== null || s.quizLast !== null)) { s.quizLegacy = { best: s.quizBest, total: 10 }; s.quizBest = null; s.quizLast = null; s.quizTotal = QUIZ.length; }
+    return s;
+  }
   catch { return { days: {}, quizBest: null, quizLast: null, guideDone: 0 }; }
 }
 let store = load();
@@ -210,6 +214,7 @@ function viewRoutine() {
       '<button type="button" role="tab" id="tab-soir" aria-controls="panel-routine" aria-selected="' + (routineTab === 'soir') + '">' + icon('moon') + ' Soir</button></div>' +
     '<div id="panel-routine" role="tabpanel" aria-labelledby="tab-' + routineTab + '">' + checksHtml(routineTab) + '</div>' +
     '<p class="small muted">' + (routineTab === 'matin' ? 'Le matin : le nettoyant est optionnel. La crème solaire, elle, se met chaque matin.' : 'Le soir : le nettoyage est essentiel.') + '</p>' +
+    '<a class="btn secondary" href="#/naturel">' + icon('leaf') + ' Voir la routine au naturel</a>' +
     '<section class="card stack"><h2>Mes 7 derniers jours</h2><div class="row" style="justify-content:space-between" id="week">' + weekHtml() + '</div></section>' +
     '<a class="btn secondary" href="#/guide">' + icon('timer') + ' Guide du nettoyage pas à pas</a>' +
   '</div>';
@@ -273,12 +278,150 @@ function tickTimer() {
   if (timer.running) timer.raf = requestAnimationFrame(tickTimer);
 }
 
+// ---------- au naturel ----------
+let sort = { i: 0, score: 0, picked: null };
+function natDay() {
+  if (!store.natural) store.natural = {};
+  const t = today();
+  if (!store.natural[t]) store.natural[t] = {};
+  return store.natural[t];
+}
+function natCount() { const d = natDay(); return NATURAL_ROUTINE.filter((x) => d[x.id]).length; }
+function naturalArt() {
+  return '<svg class="nat-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false">' +
+    '<circle cx="62" cy="62" r="52" fill="var(--bg)"/>' +
+    '<path d="M59 104c-2-27 2-49 10-72" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M61 78C36 79 23 62 23 43c22 0 37 12 38 35z" fill="#8fbf9f"/>' +
+    '<path d="M63 66c3-25 20-36 39-34-1 23-15 37-39 34z" fill="var(--accent)"/>' +
+    '<path d="M69 33C60 22 64 12 75 6c8 12 6 22-6 27z" fill="#b5d5b4"/>' +
+    '<path d="M33 80h61l-6 23c-1 4-4 6-8 6H47c-4 0-7-2-8-6z" fill="var(--peach)" stroke="#a4604b" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<path d="M30 80h67" stroke="#a4604b" stroke-width="5" stroke-linecap="round"/>' +
+    '<path d="M98 78c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="#8cc4c0"/>' +
+    '<circle cx="25" cy="22" r="9" fill="#efc878"/></svg>';
+}
+function sortHtml() {
+  const head = '<h2 id="sort-title" tabindex="-1">Naturel : oui ou non ?</h2>';
+  if (sort.i >= SORT.length) {
+    return '<section class="card stack center" id="sort" aria-labelledby="sort-title">' + head +
+      '<p class="score-big">' + sort.score + '/' + SORT.length + '</p>' +
+      '<p>' + (sort.score === SORT.length ? 'Sans faute ! Tu sais distinguer ce qui est doux pour ta peau.' : 'Retiens surtout ceci : naturel ne veut pas toujours dire doux.') + '</p>' +
+      '<button type="button" class="btn" id="sort-reset">' + icon('rotate') + ' Rejouer</button></section>';
+  }
+  const c = SORT[sort.i];
+  const done = sort.picked !== null;
+  const right = done && sort.picked === c.good;
+  return '<section class="card stack" id="sort" aria-labelledby="sort-title">' +
+    '<div class="row between">' + head + '<span class="small muted">' + (sort.i + 1) + ' / ' + SORT.length + '</span></div>' +
+    '<div class="meter" aria-hidden="true"><span style="transform:scaleX(' + ((sort.i + (done ? 1 : 0)) / SORT.length) + ')"></span></div>' +
+    '<p class="small muted">Pour ton visage : c’est un bon choix, ou à éviter ? Touche un bouton ou glisse la carte.</p>' +
+    '<div class="sort-card' + (done ? ' done' : '') + '" id="sort-card"><span class="sort-ico tint-' + c.tint + '">' + icon(c.icon) + '</span>' +
+      '<strong class="sort-name">' + esc(c.name) + '</strong>' + (c.ph ? '<span class="ph-tag">' + esc(c.ph) + '</span>' : '') + '</div>' +
+    (!done ?
+      '<div class="sort-actions"><button type="button" class="btn sort-avoid" data-sort="avoid">' + icon('x') + '<span>À éviter</span></button>' +
+      '<button type="button" class="btn" data-sort="good">' + icon('check') + '<span>Bon pour la peau</span></button></div>' +
+      '<div class="row between small muted" aria-hidden="true"><span>← glisse à gauche</span><span>glisse à droite →</span></div>' :
+      '<div class="explain sort-explain ' + (right ? 'right' : 'wrong') + '"><strong>' + icon(right ? 'check' : 'info') + ' ' + (right ? 'Bonne réponse !' : 'Pas tout à fait.') + '</strong>' +
+      '<p><strong>' + (c.good ? 'Bon pour la peau' : 'À éviter') + '.</strong> ' + esc(c.why) + '</p>' + srcLine(c.src) + '</div>' +
+      '<button type="button" class="btn block" id="sort-next">' + (sort.i === SORT.length - 1 ? 'Voir mon résultat' : 'Carte suivante') + ' ' + icon('right') + '</button>') +
+  '</section>';
+}
+function viewNatural() {
+  const d = natDay();
+  const n = natCount();
+  const sec = (s) => '<details class="sec" id="sec-' + s.id + '" data-sec="' + s.id + '"' + (s.id === 'nat-routine' ? ' open' : '') + '>' +
+    '<summary><span class="ico tint-' + s.tint + '">' + icon(s.icon) + '</span><span class="t"><strong>' + esc(s.title) + '</strong><span>' + esc(s.lead) + '</span></span>' + icon('chev', 'chev') + '</summary>' +
+    '<div class="sec-body">' + s.blocks.map(blockHtml).join('') +
+    (s.id === 'nat-eviter' ? '<a class="btn secondary nat-lab" href="#/labo">' + icon('flask') + ' Voir dans le Labo du pH</a>' : '') +
+    '</div></details>';
+  return '<div class="view" data-view="natural">' +
+    '<section class="nat-hero"><div class="nat-hero-top"><div class="stack" style="gap:8px"><h1>Au naturel</h1><p>Des soins simples avec des choses de la maison. Commence par le plus simple : l’eau tiède suffit souvent.</p></div>' + naturalArt() + '</div>' +
+      '<div class="nat-jumps"><button type="button" class="btn secondary" data-jump="sort">' + icon('play') + ' Jouer</button>' +
+      '<button type="button" class="btn secondary" data-jump="nat-check">' + icon('list') + ' Ma liste</button></div></section>' +
+    '<div class="accordion">' + NATURAL.map(sec).join('') + '</div>' +
+    '<div id="sort-slot">' + sortHtml() + '</div>' +
+    '<section class="card stack" id="nat-check" aria-labelledby="nat-check-title"><div class="row between"><h2 id="nat-check-title" tabindex="-1">Ma routine naturelle du jour</h2></div>' +
+      '<p class="small muted" id="nat-status">' + natStatus(n) + '</p>' +
+      '<div class="meter" aria-hidden="true"><span id="nat-meter" style="transform:scaleX(' + (n / NATURAL_ROUTINE.length) + ')"></span></div>' +
+      '<ul class="checks">' + NATURAL_ROUTINE.map((it) => '<li><label class="check"><input type="checkbox" data-nat="' + it.id + '"' + (d[it.id] ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span class="lbl"><strong>' + esc(it.label) + '</strong><small>' + esc(it.hint) + '</small></span></label></li>').join('') + '</ul>' +
+      '<p class="small muted">Cette liste repart à zéro chaque jour. Elle ne change pas ta routine habituelle ni ta série.</p></section>' +
+    disclaimerBox() +
+  '</div>';
+}
+function natStatus(n) { return n === NATURAL_ROUTINE.length ? 'Bravo, ta routine naturelle est complète !' : n + ' sur ' + NATURAL_ROUTINE.length + ' aujourd’hui'; }
+function refreshSort(focus) {
+  const slot = $('#sort-slot');
+  if (!slot) return;
+  slot.innerHTML = sortHtml();
+  if (focus) $(focus)?.focus({ preventScroll: true });
+}
+function sortAnswer(good) {
+  const c = SORT[sort.i];
+  if (!c || sort.picked !== null) return;
+  sort.picked = good;
+  if (good === c.good) sort.score++;
+  buzz(good === c.good ? 10 : [10, 40, 10]);
+  refreshSort('#sort-next');
+  announce((good === c.good ? 'Bonne réponse. ' : 'Pas tout à fait. ') + c.why);
+}
+function naturalClick(t) {
+  if (t.dataset.jump) {
+    const el = document.getElementById(t.dataset.jump === 'sort' ? 'sort-slot' : 'nat-check');
+    if (el) { el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); $(t.dataset.jump === 'sort' ? '#sort-title' : '#nat-check-title')?.focus({ preventScroll: true }); }
+    return true;
+  }
+  if (t.dataset.sort) { sortAnswer(t.dataset.sort === 'good'); return true; }
+  if (t.id === 'sort-next') {
+    sort.i++; sort.picked = null; buzz();
+    if (sort.i >= SORT.length) { store = load(); store.naturalSortBest = Math.max(store.naturalSortBest ?? 0, sort.score); save(); }
+    refreshSort('#sort-title'); return true;
+  }
+  if (t.id === 'sort-reset') { sort = { i: 0, score: 0, picked: null }; buzz(); refreshSort('#sort-title'); return true; }
+  return false;
+}
+let swipe = null;
+main.addEventListener('pointerdown', (e) => {
+  const card = e.target.closest('#sort-card');
+  if (!card || sort.picked !== null || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, card };
+});
+main.addEventListener('pointermove', (e) => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  if (!swipe.active) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }
+    if (Math.abs(dx) < 10) return;
+    swipe.active = true;
+    try { swipe.card.setPointerCapture(e.pointerId); } catch {}
+  }
+  swipe.card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 25) + 'deg)';
+});
+function endSwipe(e, cancel) {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const s = swipe; swipe = null;
+  const dx = e.clientX - s.x;
+  s.card.style.transform = '';
+  if (!cancel && s.active && Math.abs(dx) >= 70 && Math.abs(dx) > Math.abs(e.clientY - s.y)) sortAnswer(dx > 0);
+}
+main.addEventListener('pointerup', (e) => endSwipe(e, false));
+main.addEventListener('pointercancel', (e) => endSwipe(e, true));
+main.addEventListener('change', (e) => {
+  const c = e.target.closest('input[data-nat]');
+  if (!c) return;
+  natDay()[c.dataset.nat] = c.checked;
+  save(); buzz();
+  const n = natCount();
+  $('#nat-status').textContent = natStatus(n);
+  $('#nat-meter').style.transform = 'scaleX(' + (n / NATURAL_ROUTINE.length) + ')';
+  announce(natStatus(n));
+});
+
 // ---------- labo du pH ----------
 let labPh = 5.0;
 let labPick = 'skin';
 const fmtPh = (v) => v.toFixed(1).replace('.', ',');
 function labKind(ph) {
   if (ph >= 4.5 && ph <= 5.5) return 'good';
+  if (ph < 3.5) return 'bad';
   if (ph <= 7.5) return 'mid';
   return 'bad';
 }
@@ -329,7 +472,7 @@ function viewLab() {
       '<div class="drops" role="group" aria-label="Déposer un produit">' +
         LAB.map((x) => '<button type="button" class="drop" data-lab="' + x.id + '" aria-pressed="' + (labPick === x.id && Math.abs(x.ph - labPh) < 0.01) + '"><span class="dot" style="background:' + (x.kind === 'good' ? '#8cc27a' : x.kind === 'mid' ? '#5fb3b0' : '#6d6fb8') + '"></span><span><strong>' + esc(x.name) + '</strong><small>pH ' + x.range + '</small></span></button>').join('') + '</div>' +
       '<p class="small muted">Le crochet au-dessus de l’échelle montre la zone de la peau saine (4,5-5,5). Illustration simplifiée.</p>' +
-      srcLine(['lambers', 'syndets']) +
+      srcLine(['lambers', 'syndets', 'bicarb', 'photo']) +
     '</section></div>';
 }
 function refreshLab() {
@@ -380,9 +523,10 @@ function viewQuiz() {
 function quizStartHtml() {
   const best = store.quizBest;
   return '<div class="view" data-view="quiz">' +
-    '<div class="page-head"><h1>Quiz</h1><p>' + QUIZ.length + ' questions sur le pH, le nettoyage et les rougeurs. Après chaque réponse, une courte explication.</p></div>' +
+    '<div class="page-head"><h1>Quiz</h1><p>' + QUIZ.length + ' questions sur le pH, le nettoyage, les rougeurs et les soins naturels. Après chaque réponse, une courte explication.</p></div>' +
     '<section class="card stack center"><span class="ico tint-lilac" style="display:grid;place-items:center;width:64px;height:64px;border-radius:22px">' + icon('quiz') + '</span>' +
       '<p style="font-weight:750;font-size:1.15rem">' + (best === null ? 'Pas encore de score' : 'Ton record : ' + best + '/' + QUIZ.length) + '</p>' +
+      (best === null && store.quizLegacy && store.quizLegacy.best !== null ? '<p class="muted small">Ton ancien record : ' + store.quizLegacy.best + '/' + store.quizLegacy.total + '. Le quiz a maintenant ' + QUIZ.length + ' questions.</p>' : '') +
       (store.quizLast !== null ? '<p class="muted small">Dernier essai : ' + store.quizLast + '/' + QUIZ.length + '</p>' : '') +
       '<button type="button" class="btn" id="q-start">' + icon('play') + ' ' + (best === null ? 'Commencer' : 'Recommencer') + '</button></section></div>';
 }
@@ -398,9 +542,10 @@ function quizEndHtml() {
 function usedBy(id) {
   const out = [];
   for (const s of SECTIONS) if (s.blocks.some((b) => b.src?.includes(id))) out.push(['#/apprendre/' + s.id, s.title]);
+  if (NATURAL.some((s) => s.blocks.some((b) => b.src?.includes(id))) || SORT.some((c) => c.src?.includes(id))) out.push(['#/naturel', 'Au naturel']);
   if (INGREDIENTS.some((g) => g.src?.includes(id))) out.push(['#/ingredients', 'Lire un ingrédient']);
   if (QUIZ.some((q) => q.src?.includes(id))) out.push(['#/quiz', 'Quiz']);
-  if (['lambers', 'syndets'].includes(id)) out.push(['#/labo', 'Labo du pH']);
+  if (['lambers', 'syndets', 'bicarb', 'photo'].includes(id)) out.push(['#/labo', 'Labo du pH']);
   if (['aad-wash', 'di-acne'].includes(id)) out.push(['#/guide', 'Nettoyage pas à pas']);
   return out;
 }
@@ -430,6 +575,7 @@ function viewAbout() {
 const TABS = [
   ['#/', 'home', 'Accueil', ['home', 'about']],
   ['#/apprendre', 'book', 'Apprendre', ['learn', 'guide', 'ingredients', 'sources']],
+  ['#/naturel', 'leaf', 'Au naturel', ['natural']],
   ['#/routine', 'list', 'Routine', ['routine']],
   ['#/quiz', 'quiz', 'Quiz', ['quiz']],
 ];
@@ -444,6 +590,7 @@ function render() {
   let view = 'home';
   let title = 'Ma peau et son pH';
   if (a === 'apprendre') { html = viewLearn(SECTIONS.some((s) => s.id === b) ? b : null); view = 'learn'; title = 'Apprendre'; }
+  else if (a === 'naturel') { html = viewNatural(); view = 'natural'; title = 'Au naturel'; }
   else if (a === 'routine') { html = viewRoutine(); view = 'routine'; title = 'Ma routine'; }
   else if (a === 'quiz') { html = viewQuiz(); view = 'quiz'; title = 'Quiz'; }
   else if (a === 'guide') { html = guideHtml(); view = 'guide'; title = 'Nettoyage pas à pas'; }
@@ -468,6 +615,7 @@ window.addEventListener('hashchange', render);
 main.addEventListener('click', (e) => {
   const t = e.target.closest('button, a');
   if (!t) return;
+  if (naturalClick(t)) return;
   if (t.dataset.word) { const [w, d] = WORDS[t.dataset.word]; buzz(); openSheet(w, '<p>' + esc(d) + '</p>', t); return; }
   if (t.dataset.ing) { const g = INGREDIENTS.find((x) => x.id === t.dataset.ing); buzz(); openSheet(g.name, '<p class="small muted">' + esc(g.aka) + '</p><p>' + esc(g.text) + '</p>' + srcLine(g.src), t); return; }
   if (t.dataset.ingchip) {
@@ -500,7 +648,7 @@ main.addEventListener('click', (e) => {
   }
   if (t.id === 'q-next') {
     quiz.i++; quiz.picked = null;
-    if (quiz.i >= QUIZ.length) { store.quizLast = quiz.score; store.quizBest = Math.max(store.quizBest ?? 0, quiz.score); save(); buzz([10, 50, 10]); }
+    if (quiz.i >= QUIZ.length) { store.quizTotal = QUIZ.length; store.quizLast = quiz.score; store.quizBest = Math.max(store.quizBest ?? 0, quiz.score); save(); buzz([10, 50, 10]); }
     main.innerHTML = viewQuiz();
     ($('#q-title') || $('h1', main))?.focus();
     return;

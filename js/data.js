@@ -1,5 +1,7 @@
 // Contenu de l'appli. Les textes visibles sont ici (français).
-export const VERSION = '1.0.0';
+import { NATURAL_SOURCES, NATURAL_QUIZ } from './natural.js';
+export { NATURAL, SORT, NATURAL_ROUTINE } from './natural.js';
+export const VERSION = '1.1.0';
 
 export const SOURCES = [
   { id: 'lambers', title: 'Natural skin surface pH is on average below 5, which is beneficial for its resident flora (Lambers et coll.)', org: 'International Journal of Cosmetic Science', year: '2006', url: 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=18489300&rettype=abstract&retmode=text', note: 'Résumé PubMed (PMID 18489300)' },
@@ -15,6 +17,8 @@ export const SOURCES = [
   { id: 'di-acne', title: 'Tout savoir sur l’acné', org: 'Dermato-INFO, Société française de dermatologie', year: 's. d.', url: 'https://dermato-info.fr/tout-savoir-sur-lacne', note: '' },
   { id: 'hc-sun', title: 'Sunscreens (Les écrans solaires)', org: 'Santé Canada', year: '2026', url: 'https://www.canada.ca/en/health-canada/services/sun-safety/sunscreens.html', note: '' },
 ];
+
+SOURCES.push(...NATURAL_SOURCES);
 
 // Sections « Apprendre ». Chaque bloc : type p (paragraphe), list, avoid, steps, callout.
 export const SECTIONS = [
@@ -112,7 +116,9 @@ export const ROUTINE = {
 export const LAB = [
   { id: 'skin', name: 'Peau saine', ph: 5.0, range: '4,5-5,5', kind: 'good', text: 'La peau saine a un pH acide, généralement entre 4,5 et 5,5.' },
   { id: 'syndet', name: 'Nettoyant syndet', ph: 5.25, range: '≈ 5-5,5', kind: 'good', text: 'Doux, au pH physiologique (proche de 5-5,5), sans savon.' },
+  { id: 'lemon', name: 'Jus de citron', ph: 2.0, range: '≈ 2', kind: 'bad', text: 'Le jus de citron (pH ≈ 2) est beaucoup trop acide pour le visage : il irrite et, avec le soleil, peut causer des rougeurs et des cloques.' },
   { id: 'water', name: 'Eau', ph: 7.0, range: '≈ 7', kind: 'mid', text: 'L’eau est neutre (pH ≈ 7). Pour le visage, choisis-la tiède, jamais chaude.' },
+  { id: 'bicarb', name: 'Bicarbonate de soude', ph: 8.3, range: '≈ 8,3', kind: 'bad', text: 'Le bicarbonate de soude (pH ≈ 8,3) est basique, loin du pH légèrement acide de la peau. Ne l’utilise pas sur ton visage.' },
   { id: 'soap', name: 'Savon classique', ph: 9.5, range: '≈ 9-10', kind: 'bad', text: 'Les savons classiques (pH 9-10) perturbent l’équilibre, assèchent et irritent, ce qui favorise les rougeurs.' },
 ];
 
@@ -128,3 +134,5 @@ export const QUIZ = [
   { q: 'Ta peau est grasse. Faut-il quand même l’hydrater ?', a: ['Non, jamais', 'Oui, avec un gel ou un fluide léger non comédogène', 'Oui, avec une crème très grasse'], c: 1, why: 'Hydrate même si ta peau est grasse : un gel ou un fluide léger non comédogène.', src: ['aad-moist'] },
   { q: 'À quel moment de la routine met-on la crème solaire ?', a: ['Le matin', 'Le soir, avant de dormir', 'Seulement à la plage'], c: 0, why: 'La routine de base : nettoyant doux, hydratant léger, puis crème solaire le matin.' },
 ];
+
+QUIZ.push(...NATURAL_QUIZ);
