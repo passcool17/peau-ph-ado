@@ -5,7 +5,8 @@ export { OAT } from './oat.js';
 export { INCI, COMPARE, COMPARE_PRODUCTS, DECISION_Q, PRODUCT_BLOCKS } from './product.js';
 export { NATURAL, SORT, NATURAL_ROUTINE } from './natural.js';
 import { OAT_SOURCE } from './oat.js';
-export const VERSION = '1.1.0';
+import { LABEL_SOURCES } from './label.js';
+export const VERSION = '1.2.0';
 
 export const SOURCES = [
   { id: 'lambers', title: 'Natural skin surface pH is on average below 5, which is beneficial for its resident flora (Lambers et coll.)', org: 'International Journal of Cosmetic Science', year: '2006', url: 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=18489300&rettype=abstract&retmode=text', note: 'Résumé PubMed (PMID 18489300)' },
@@ -22,7 +23,7 @@ export const SOURCES = [
   { id: 'hc-sun', title: 'Sunscreens (Les écrans solaires)', org: 'Santé Canada', year: '2026', url: 'https://www.canada.ca/en/health-canada/services/sun-safety/sunscreens.html', note: '' },
 ];
 
-SOURCES.push(...NATURAL_SOURCES, ...PRODUCT_SOURCES, ...[OAT_SOURCE]);
+SOURCES.push(...NATURAL_SOURCES, ...PRODUCT_SOURCES, ...[OAT_SOURCE], ...LABEL_SOURCES);
 
 // Sections « Apprendre ». Chaque bloc : type p (paragraphe), list, avoid, steps, callout.
 export const SECTIONS = [

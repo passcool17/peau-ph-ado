@@ -1,6 +1,7 @@
 // Contrôle statique de « Ma peau et son pH ». Usage : node tests/check.mjs
 import fs from 'node:fs';
 import path from 'node:path';
+import { analyzeLabel, LABEL_RULES, parseInci } from '../js/label.js';
 import { OAT, INCI, COMPARE, COMPARE_PRODUCTS, DECISION_Q, PRODUCT_BLOCKS, VERSION, NATURAL, SORT, NATURAL_ROUTINE, SOURCES, SECTIONS, QUIZ, ROUTINE, GUIDE, LAB, INGREDIENTS, WORDS } from '../js/data.js';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const rd = (f) => fs.readFileSync(path.join(root, f), 'utf8');
@@ -88,7 +89,7 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   const vn = app.slice(app.indexOf('function viewNatural()'), app.indexOf('function natStatus'));
   ok(vn.includes('disclaimerBox()'), 'avertissement sur Au naturel');
   ok(/\.tabs\s*\{[^}]*repeat\(5,/.test(rd('css/style.css')), 'navigation sur 5 colonnes');
-  ok(VERSION === '1.1.0' && rd('sw.js').includes("const VERSION = '" + VERSION + "';") && rd('README.md').includes('Version **' + VERSION + '**'), 'version 1.1.0 identique partout');
+  ok(VERSION === '1.2.0' && rd('sw.js').includes("const VERSION = '" + VERSION + "';") && rd('README.md').includes('Version **' + VERSION + '**'), 'version 1.2.0 identique partout');
 }
 
 
@@ -121,6 +122,47 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   ok(app.includes('oatCard()') && app.includes("view = 'oat'"), 'recette avoine accessible depuis Au naturel');
 }
 
+
+// v1.2.0
+{
+  const nat = rd('js/natural.js');
+  ok(nat.includes('2 cuillères à soupe d’avoine colloïdale') && !/mélange une cuillère d’avoine/.test(nat), 'avoine : même quantité (2 cuillères à soupe) que la recette');
+  ok(JSON.stringify(OAT.ingredients).includes('2 cuillères à soupe de flocons'), 'recette : 2 cuillères à soupe');
+  const css = rd('css/style.css');
+  ok(/\.hero-art \{[^}]*min\(208px/.test(css) && !css.includes('.hero-art { display: none; }'), 'accueil : illustration agrandie et visible');
+  ok(app.includes('streakCardHtml()') && app.includes('flowerSvg(') && app.includes('ce n’est pas grave'), 'série : fleur et message sans reproche');
+  ok(app.includes("view = 'journal'") && app.includes("view = 'label'") && app.includes("view = 'reminder'"), 'routes journal, étiquette, rappel');
+  ok(app.includes('Ce qui semble aider'), 'journal : formulation « semble »');
+  ok(app.includes('journal-de-peau.json') && app.includes('j-erase-yes'), 'journal : export et effacement');
+  ok(app.includes('Outil d’information') && app.includes('Essayer avec un exemple'), 'étiquette : outil d’information et exemple');
+  ok(app.includes('pas de serveur de notifications') && app.includes('rappel-routine-du-soir.ics') && app.includes('mets une alarme'), 'rappel : limites dites et solutions de rechange');
+  ok(app.includes('showNotification'), 'rappel : notification via le service worker');
+  ok(app.includes('stopVoice()'), 'voix : arrêt au changement de vue');
+  const man = JSON.parse(rd('audio/manifest.json'));
+  ok(Array.isArray(man.clips), 'manifeste audio');
+  const script = rd('audio/SCRIPT-voix.md');
+  const files = [...script.matchAll(/\x60((?:recette|guide|routine-matin|routine-soir)-\d\d)\.mp3\x60/g)].map((m) => m[1]);
+  ok(files.length === 18 && new Set(files).size === 18, 'script voix : 18 clips (' + files.length + ')');
+  ok(!new RegExp('cam' + 'ille', 'i').test(script), 'script voix sans prénom');
+  for (const r of LABEL_RULES) for (const id of r.src) ok(ids.has(id), 'source étiquette inconnue ' + id);
+  const ex = analyzeLabel(INCI.map((g) => g.inci).join(', '));
+  const hit = (name) => ex.find((x) => x.raw === name)?.hits.map((h) => h.id) || [];
+  ok(hit('Fragrance (Parfum)').includes('parfum'), 'exemple Atoderm : parfum signalé');
+  ok(hit('Sodium Laureth Sulfate').includes('sles'), 'exemple Atoderm : SLES signalé');
+  ok(hit('Glycerin').includes('glycerin'), 'exemple Atoderm : glycérine appréciée');
+  ok(hit('Citric Acid').length === 0, 'exemple Atoderm : acide citrique non signalé comme exfoliant');
+  const t1 = analyzeLabel('Aqua, Alcohol Denat., Sodium Lauryl Sulfate, Limonene, Linalool, Lavandula Angustifolia Oil, Glycolic Acid, Menthol, Ceramide NP, Panthenol, Sodium Hyaluronate');
+  const idsOf = (i) => t1[i].hits.map((h) => h.id + ':' + h.kind).join(',');
+  ok(idsOf(1) === 'alcool:attention', 'alcool dénaturé en tête : à surveiller (' + idsOf(1) + ')');
+  ok(idsOf(2) === 'sls:attention' && idsOf(3) === 'allergene:attention' && idsOf(4) === 'allergene:attention', 'SLS, limonène, linalol');
+  ok(idsOf(5) === 'he:attention' && idsOf(6) === 'acide:attention' && idsOf(7) === 'menthol:attention', 'huile essentielle, acide glycolique, menthol');
+  ok(idsOf(8) === 'ceramide:bon' && idsOf(9) === 'panthenol:bon' && idsOf(10) === 'ha:bon', 'céramides, panthénol, hyaluronate');
+  const late = analyzeLabel('Aqua, Glycerin, Cetearyl Alcohol, Niacinamide, Panthenol, Parfum, Alcohol Denat.');
+  ok(late[6].hits[0]?.kind === 'modere', 'alcool dénaturé en fin de liste : à regarder');
+  ok(parseInci('Ingrédients : Aqua; Glycerin\nParfum.').length === 3, 'découpe de la liste');
+  ok(rd('sw.js').includes("const CACHE = 'peau-ph-ado-' + VERSION;"), 'cache 1.2.0');
+}
+
 // illustration et confidentialité
 {
   const tracked = [];
@@ -134,7 +176,7 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
 // 5. service worker : précache = fichiers publiés
 const sw = rd('sw.js');
 const shell = [...sw.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-const skip = new Set(['sw.js', 'README.md', 'fonts/OFL.txt', 'icons/maskable.svg', 'strings/en.json', '.gitignore']);
+const skip = new Set(['sw.js', 'README.md', 'audio/SCRIPT-voix.md', '.git', 'fonts/OFL.txt', 'icons/maskable.svg', 'strings/en.json', '.gitignore']);
 const files = [];
 (function walk(d) { for (const f of fs.readdirSync(path.join(root, d))) { const rel = path.join(d, f); if (fs.statSync(path.join(root, rel)).isDirectory()) { if (!['tests', 'tools', 'sources-notes', 'node_modules', '.git'].includes(f)) walk(rel); } else if (!skip.has(rel)) files.push(rel); } })('');
 const listed = new Set(shell.map((u) => (u === './' ? 'index.html' : u)));

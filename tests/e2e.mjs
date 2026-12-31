@@ -2,7 +2,7 @@
 import { chromium } from '/workspace/pilier-work/node_modules/playwright-core/index.mjs';
 import fs from 'node:fs';
 const base = (process.argv[2] || 'http://127.0.0.1:8877/').replace(/\/?$/, '/');
-const OUT = process.env.QA_OUT || '/workspace/qa/peau-ph-ado/2026-12-31-v110/';
+const OUT = process.env.QA_OUT || '/workspace/qa/peau-ph-ado/2026-12-31-v120-local/';
 fs.mkdirSync(OUT, { recursive: true });
 const tag = base.startsWith('https://') ? 'live' : 'local';
 let pass = 0, fail = 0;
@@ -23,7 +23,7 @@ async function open(opts = {}) {
   return { ctx, p, errs, bad, ext };
 }
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/naturel', '#/nettoyant', '#/avoine', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos'];
+const routes = ['#/', '#/apprendre', '#/apprendre/ph', '#/apprendre/nettoyage', '#/apprendre/rougeurs', '#/apprendre/routine', '#/naturel', '#/nettoyant', '#/avoine', '#/routine', '#/guide', '#/labo', '#/quiz', '#/ingredients', '#/sources', '#/apropos', '#/journal', '#/etiquette', '#/rappel'];
 
 // --- portrait 412x915 : toutes les vues ---
 const { ctx, p, errs, bad, ext } = await open();
@@ -315,11 +315,11 @@ ok(/record : 16\/17/.test(await p.$eval('main', (e) => e.textContent)), 'record 
 // service worker + hors ligne
 await p.goto(base, { waitUntil: 'networkidle' });
 const swState = await p.evaluate(async () => { const r = await navigator.serviceWorker.ready; return { scope: r.scope, keys: await caches.keys() }; });
-ok(swState.keys.includes('peau-ph-ado-1.1.0-r3'), 'service worker installé, cache ' + swState.keys.join(','));
+ok(swState.keys.includes('peau-ph-ado-1.2.0'), 'service worker installé, cache ' + swState.keys.join(','));
 await ctx.setOffline(true);
-for (const r of ['#/', '#/naturel', '#/nettoyant', '#/avoine', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources']) {
+for (const r of ['#/', '#/naturel', '#/nettoyant', '#/avoine', '#/apprendre/rougeurs', '#/routine', '#/labo', '#/quiz', '#/sources', '#/journal', '#/etiquette', '#/rappel']) {
   await p.goto(base + r, { waitUntil: 'load' }).catch(() => {});
-  await p.reload({ waitUntil: 'load' }).catch(() => {});
+  await p.reload({ waitUntil: 'load' }).catch(() => {}); await p.waitForTimeout(300);
   ok((await p.$$eval('h1', (h) => h.length)) === 1, 'hors ligne ' + r);
 }
 await p.screenshot({ path: OUT + tag + '-hors-ligne.png' });
@@ -327,6 +327,130 @@ await ctx.setOffline(false);
 ok(errs.length === 0, 'console sans erreur ' + JSON.stringify(errs));
 ok(bad.length === 0, 'aucune réponse ≥ 400 ' + JSON.stringify(bad));
 ok(ext.length === 0, 'aucune requête externe ' + JSON.stringify(ext));
+// --- v1.2.0 ---
+{
+  await p.goto(base + '#/', { waitUntil: 'networkidle' }); await p.waitForTimeout(500);
+  const art = await p.$eval('.hero-art', (e) => { const b = e.getBoundingClientRect(); return { w: b.width, shown: getComputedStyle(e).display !== 'none' }; });
+  ok(art.shown && art.w >= 180, 'accueil : illustration agrandie (' + Math.round(art.w) + ' px)');
+  await p.screenshot({ path: OUT + tag + '-accueil.png' });
+  await p.setViewportSize({ width: 360, height: 800 });
+  const art360 = await p.$eval('.hero-art', (e) => getComputedStyle(e).display !== 'none' && e.getBoundingClientRect().width >= 150);
+  ok(art360 && (await overflow(p)) <= 0, 'accueil 360 px : illustration visible, pas de débordement');
+  await p.setViewportSize({ width: 412, height: 915 });
+  await p.goto(base + '#/naturel', { waitUntil: 'networkidle' });
+  const natTxt = await p.$eval('main', (e) => e.textContent);
+  ok(natTxt.includes('2 cuillères à soupe d’avoine colloïdale') && !natTxt.includes('une cuillère d’avoine'), 'routine naturelle : 2 cuillères à soupe d’avoine');
+
+  // série et fleur
+  await p.goto(base + '#/routine', { waitUntil: 'networkidle' });
+  await p.evaluate(() => localStorage.removeItem('peau.v1'));
+  await p.reload({ waitUntil: 'networkidle' });
+  ok(await p.$('.streak-card .flower'), 'série : fleur affichée');
+  const stage0 = await p.$eval('.streak-card', (e) => e.textContent);
+  await p.click('#tab-matin');
+  for (const bx of await p.$$('input[data-step]')) await bx.check();
+  await p.click('#tab-soir');
+  for (const bx of await p.$$('input[data-step]')) await bx.check();
+  const stage1 = await p.$eval('.streak-card', (e) => e.textContent);
+  ok(/1 jour de suite/.test(stage1) && /pousse/.test(stage1) && stage0 !== stage1, 'série : la fleur pousse après la routine complète (' + stage1.replace(/\s+/g, ' ').slice(0, 90) + ')');
+  await p.locator('.streak-card').screenshot({ path: OUT + tag + '-serie-fleur.png' });
+  // jour manqué : message doux
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('peau.v1')); const k = Object.keys(s.days)[0]; const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - 3); const y = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); s.days = { [y]: s.days[k] }; localStorage.setItem('peau.v1', JSON.stringify(s)); });
+  await p.reload({ waitUntil: 'networkidle' });
+  const missed = await p.$eval('#streak-msg', (e) => e.textContent);
+  ok(/pas grave/.test(missed) && /record : 1 jour/.test(await p.$eval('.streak-card', (e) => e.textContent)), 'série : jour manqué, message doux et record gardé');
+
+  // journal
+  await p.goto(base + '#/journal', { waitUntil: 'networkidle' }); await p.waitForTimeout(400);
+  await p.click('[data-jk="r"][data-jv="2"]');
+  await p.click('[data-jk="b"][data-jv="1"]');
+  await p.click('[data-jk="s"][data-jv="0"]');
+  await p.click('[data-jtag="avoine"]');
+  ok((await p.getAttribute('[data-jk="r"][data-jv="2"]', 'aria-pressed')) === 'true', 'journal : niveau choisi');
+  await p.reload({ waitUntil: 'networkidle' });
+  ok((await p.getAttribute('[data-jk="b"][data-jv="1"]', 'aria-pressed')) === 'true' && (await p.getAttribute('[data-jtag="avoine"]', 'aria-pressed')) === 'true', 'journal : gardé après rechargement');
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('peau.v1'));
+    const t = new Date(); const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    for (let i = 1; i <= 6; i++) { const d = new Date(t); d.setDate(d.getDate() - i); const av = i % 2 === 0; s.journal[iso(d)] = av ? { r: 0, b: 0, s: 1, tags: ['avoine'] } : { r: 3, b: 2, s: 2, tags: [] }; }
+    localStorage.setItem('peau.v1', JSON.stringify(s));
+  });
+  await p.reload({ waitUntil: 'networkidle' });
+  const help = await p.$eval('#j-help', (e) => e.textContent);
+  ok(/Lait d’avoine : ta peau semble plus calme/.test(help) && /pas une preuve/.test(help), 'journal : ce qui semble aider (' + help.replace(/\s+/g, ' ').slice(0, 120) + ')');
+  ok((await p.$$eval('#j-chart circle', (c) => c.length)) >= 12, 'journal : graphique tracé');
+  await p.click('[data-jrange="30"]');
+  ok((await p.getAttribute('[data-jrange="30"]', 'aria-pressed')) === 'true', 'journal : période 30 jours');
+  await p.click('[data-jrange="14"]');
+  await p.screenshot({ path: OUT + tag + '-journal.png', fullPage: true });
+  const dl = p.waitForEvent('download');
+  await p.click('#j-export');
+  const d = await dl;
+  ok(d.suggestedFilename() === 'journal-de-peau.json', 'journal : export ' + d.suggestedFilename());
+  await p.click('#j-erase');
+  await p.click('#j-erase-no');
+  ok(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('peau.v1')).journal).length > 0), 'journal : annuler garde les notes');
+  await p.click('#j-erase');
+  await p.click('#j-erase-yes');
+  ok(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('peau.v1')).journal || {}).length === 0), 'journal : effacé après confirmation');
+  ok(await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('peau.v1')).days).length > 0), 'journal : effacer le journal garde la routine');
+
+  // étiquette
+  await p.goto(base + '#/etiquette', { waitUntil: 'networkidle' }); await p.waitForTimeout(400);
+  ok(/Outil d’information/.test(await p.$eval('main', (e) => e.textContent)), 'étiquette : outil d’information');
+  await p.click('#label-example');
+  const lab = await p.$eval('#label-results', (e) => e.textContent);
+  ok(/23 ingrédients lus/.test(lab) && /Parfum/.test(lab) && /Sulfate plus doux \(SLES\)/.test(lab) && /Glycérine/.test(lab), 'étiquette : exemple Atoderm analysé');
+  ok((await p.$$eval('#label-results a.src-chip', (a) => a.length)) >= 3, 'étiquette : repères reliés aux sources');
+  await p.locator('#label-results').screenshot({ path: OUT + tag + '-etiquette-exemple.png' });
+  await p.fill('#label-input', 'Aqua, Sodium Lauryl Sulfate, Alcohol Denat., Linalool, Glycolic Acid');
+  await p.click('#label-check');
+  const lab2 = await p.$eval('#label-results', (e) => e.textContent);
+  ok(/Sulfate fort \(SLS\)/.test(lab2) && /Alcool dénaturé/.test(lab2) && /Allergène de parfum/.test(lab2) && /Acide exfoliant/.test(lab2), 'étiquette : liste saisie analysée');
+  await p.click('#label-clear');
+  ok(/Colle ou écris/.test(await p.$eval('#label-results', (e) => e.textContent)), 'étiquette : effacer');
+  await p.fill('#label-input', '<img src=x onerror=alert(1)>, Parfum');
+  await p.click('#label-check');
+  ok((await p.$$('#label-results img')).length === 0, 'étiquette : texte collé affiché sans HTML');
+
+  // rappel
+  await p.goto(base + '#/rappel', { waitUntil: 'networkidle' }); await p.waitForTimeout(400);
+  const rem = await p.$eval('main', (e) => e.textContent);
+  ok(/pas de serveur de notifications/.test(rem) && /ouverte ou a été utilisée récemment/.test(rem) && /alarme/.test(rem), 'rappel : limites expliquées et solutions de rechange');
+  await p.fill('#rem-time', '21:15');
+  await p.dispatchEvent('#rem-time', 'change');
+  const icsP = p.waitForEvent('download');
+  await p.click('#rem-ics');
+  const ics = await icsP;
+  const icsBody = fs.readFileSync(await ics.path(), 'utf8');
+  ok(ics.suggestedFilename() === 'rappel-routine-du-soir.ics' && /RRULE:FREQ=DAILY/.test(icsBody) && /T211500/.test(icsBody), 'rappel : fichier .ics quotidien à l’heure choisie');
+  await p.reload({ waitUntil: 'networkidle' });
+  ok((await p.inputValue('#rem-time')) === '21:15', 'rappel : heure gardée');
+  await p.screenshot({ path: OUT + tag + '-rappel.png', fullPage: true });
+
+  // voix : cachée tant qu’aucun clip
+  for (const r of ['#/guide', '#/avoine', '#/routine']) {
+    await p.goto(base + r, { waitUntil: 'networkidle' }); await p.waitForTimeout(500);
+    ok((await p.$$('[data-voice]')).length === 0, 'voix cachée sans fichiers audio : ' + r);
+  }
+  const vc = await b.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'fr-CA' });
+  const vp = await vc.newPage();
+  const vbad = [];
+  vp.on('response', (r) => { if (r.status() >= 400) vbad.push(r.status() + ' ' + r.url()); });
+  vp.on('pageerror', (e) => vbad.push(e.message));
+  await vp.route('**/audio/manifest.json', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ clips: ['guide-01.mp3', 'guide-02.mp3'] }) }));
+  await vp.route('**/audio/guide-0*.mp3', (route) => route.fulfill({ contentType: 'audio/mpeg', body: Buffer.alloc(0) }));
+  await vp.goto(base + '#/guide', { waitUntil: 'networkidle' }); await vp.waitForTimeout(600);
+  ok((await vp.$$('[data-voice]')).length === 1 && (await vp.$$('[data-voice-auto]')).length === 1, 'voix : bouton visible quand le manifeste liste le clip');
+  await vp.click('#g-next'); await vp.waitForTimeout(300);
+  ok((await vp.getAttribute('[data-voice]', 'data-voice')) === 'guide-02', 'voix : clip de l’étape 2');
+  await vp.click('#g-next'); await vp.waitForTimeout(300);
+  ok((await vp.$$('[data-voice]')).length === 0, 'voix : pas de bouton pour une étape sans clip');
+  await vp.screenshot({ path: OUT + tag + '-voix-simulee.png' });
+  ok(vbad.length === 0, 'voix simulée : aucune erreur ' + vbad.join(', '));
+  await vc.close();
+}
+
 await ctx.close();
 
 // --- paysage et bureau ---
@@ -364,6 +488,7 @@ for (const r of routes) {
 }
 ok(viol === 0, 'axe : ' + viol + ' violation(s)');
 await ax.ctx.close();
+
 
 await b.close();
 console.log(pass + ' réussis, ' + fail + ' échecs');

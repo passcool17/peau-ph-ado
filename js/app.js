@@ -1,6 +1,8 @@
 import { avatarArt } from './avatar.js';
 import { VERSION, SOURCES, SECTIONS, WORDS, INGREDIENTS, GUIDE, ROUTINE, LAB, QUIZ, NATURAL, SORT, NATURAL_ROUTINE } from './data.js';
 import { OAT } from './oat.js';
+import { loadVoice, voiceHas, voiceAny, voiceAuto, setVoiceAuto, setVoiceListener, stopVoice, playVoice } from './voice.js';
+import { analyzeLabel, LABEL_SOURCES } from './label.js';
 import { INCI, COMPARE, COMPARE_PRODUCTS, COMPARE_SRC, DECISION_Q, PRODUCT_BLOCKS, PRICE, PRODUCT_SOURCES } from './product.js';
 
 // ---------- icônes (style Lucide, SVG local) ----------
@@ -36,6 +38,12 @@ const P = {
   external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   timer: '<path d="M10 2h4"/><path d="M12 14v-4"/><circle cx="12" cy="14" r="8"/>',
+  volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  notebook: '<path d="M8 2v4M16 2v4"/><rect x="4" y="4" width="16" height="18" rx="2"/><path d="M8 11h8M8 16h5"/>',
   trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
 };
 const icon = (n, cls = '') => '<svg class="i ' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (P[n] || '') + '</svg>';
@@ -132,6 +140,9 @@ function viewHome() {
     ['#/labo', 'flask', 'lilac', 'Labo du pH', 'Dépose un produit et observe ta peau'],
     ['#/apprendre/rougeurs', 'shield', 'rose', 'Prévenir les rougeurs', 'Des habitudes douces qui aident'],
     ['#/ingredients', 'sparkles', 'peach', 'Lire un ingrédient', 'Niacinamide, céramides et compagnie'],
+    ['#/etiquette', 'search', 'mint', 'Vérificateur d’étiquette', 'Colle une liste d’ingrédients'],
+    ['#/journal', 'notebook', 'rose', 'Journal de peau', 'Note ta peau et vois ce qui semble aider'],
+    ['#/rappel', 'bell', 'sand', 'Rappel doux', 'Un rappel pour ta routine du soir'],
     ['#/sources', 'book', 'sand', 'Sources', 'D’où viennent les informations'],
   ];
   const best = store.quizBest;
@@ -188,7 +199,7 @@ function viewLearn(openId) {
 let routineTab = new Date().getHours() >= 17 ? 'soir' : 'matin';
 function checksHtml(which) {
   const d = dayState();
-  return '<ul class="checks">' + ROUTINE[which].map((it) => '<li><label class="check"><input type="checkbox" data-step="' + it.id + '"' + (d[it.id] ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span class="lbl"><strong>' + esc(it.label) + '</strong>' + (it.hint ? '<small>' + esc(it.hint) + '</small>' : '') + '</span></label></li>').join('') + '</ul>';
+  return '<ul class="checks">' + ROUTINE[which].map((it) => '<li class="check-item"><label class="check"><input type="checkbox" data-step="' + it.id + '"' + (d[it.id] ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span class="lbl"><strong>' + esc(it.label) + '</strong>' + (it.hint ? '<small>' + esc(it.hint) + '</small>' : '') + '</span></label>' + voiceBtn(ROUTINE_CLIPS[which][ROUTINE[which].indexOf(it)], it.label) + '</li>').join('') + '</ul>';
 }
 function ringHtml(n, total) {
   const r = 40, c = 2 * Math.PI * r;
@@ -216,6 +227,10 @@ function viewRoutine() {
     '<div id="panel-routine" role="tabpanel" aria-labelledby="tab-' + routineTab + '">' + checksHtml(routineTab) + '</div>' +
     '<p class="small muted">' + (routineTab === 'matin' ? 'Le matin : le nettoyant est optionnel. La crème solaire, elle, se met chaque matin.' : 'Le soir : le nettoyage est essentiel.') + '</p>' +
     '<a class="card row between prod-link" href="#/nettoyant"><span><strong>Analyser un nettoyant</strong><br><span class="small muted">Bioderma Atoderm Gel douche : ingrédients, comparaison et conseils</span></span>' + icon('right') + '</a>' +
+    streakCardHtml() +
+    voiceBar([...ROUTINE_CLIPS.matin, ...ROUTINE_CLIPS.soir]) +
+    '<div class="tool-links"><a class="card tool-link" href="#/journal">' + icon('notebook') + '<span><strong>Journal de peau</strong><span class="small muted">Note tes rougeurs, boutons et sécheresse</span></span></a>' +
+    '<a class="card tool-link" href="#/rappel">' + icon('bell') + '<span><strong>Rappel doux</strong><span class="small muted">Un rappel pour ta routine du soir</span></span></a></div>' +
     '<a class="btn secondary" href="#/naturel">' + icon('leaf') + ' Voir la routine au naturel</a>' +
     '<section class="card stack"><h2>Mes 7 derniers jours</h2><div class="row" style="justify-content:space-between" id="week">' + weekHtml() + '</div></section>' +
     '<a class="btn secondary" href="#/guide">' + icon('timer') + ' Guide du nettoyage pas à pas</a>' +
@@ -253,7 +268,8 @@ function guideHtml() {
     '<a class="back" href="#/apprendre/nettoyage">' + icon('left') + ' Apprendre</a>' +
     '<div class="page-head"><h1>Nettoyage pas à pas</h1><p>Étape ' + (guideStep + 1) + ' sur ' + GUIDE.length + '</p></div>' +
     '<div class="guide-progress" aria-hidden="true">' + GUIDE.map((_, i) => '<span class="' + (i <= guideStep ? 'on' : '') + '"></span>').join('') + '</div>' +
-    '<section class="card guide-card"><span class="big-ico">' + icon(s.icon) + '</span><h2>' + esc(s.title) + '</h2><p>' + esc(s.text) + '</p>' + (s.timer ? timerHtml() : '') + '</section>' +
+    '<section class="card guide-card"><span class="big-ico">' + icon(s.icon) + '</span><h2>' + esc(s.title) + '</h2><p>' + esc(s.text) + '</p>' + voiceBtn(GUIDE_CLIPS[guideStep], s.title) + (s.timer ? timerHtml() : '') + '</section>' +
+    voiceBar(GUIDE_CLIPS) +
     '<div class="row between">' +
       '<button type="button" class="btn secondary" id="g-prev"' + (guideStep === 0 ? ' disabled' : '') + '>' + icon('left') + ' Précédent</button>' +
       (last ? '<button type="button" class="btn" id="g-finish">' + icon('check') + ' Terminé</button>' : '<button type="button" class="btn" id="g-next">Suivant ' + icon('right') + '</button>') +
@@ -607,11 +623,11 @@ function viewOat() {
     '<section class="card stack"><h2>Ingrédients</h2><ul class="list">' + OAT.ingredients.map((x) => '<li>' + icon('leaf') + '<span>' + esc(x) + '</span></li>').join('') + '</ul>' +
       '<p class="small muted">Les quantités sont des repères. L’avoine est utilisée depuis longtemps pour adoucir la peau, aussi en masque pour le visage.</p>' + srcLine(['oat-derm', 'oatmeal', 'fda-oat', 'honey']) +
       '<h2>Matériel</h2><ul class="list">' + OAT.equipment.map((x) => '<li>' + icon('check') + '<span>' + esc(x) + '</span></li>').join('') + '</ul></section>' +
-    '<section class="stack" aria-labelledby="oat-steps-title"><div class="row between"><h2 id="oat-steps-title">Étape par étape</h2></div>' +
+    '<section class="stack" aria-labelledby="oat-steps-title"><div class="row between"><h2 id="oat-steps-title">Étape par étape</h2></div>' + voiceBar(OAT_CLIPS) +
       '<p class="small muted" id="oat-progress">' + oatProgress() + '</p>' +
       '<div class="meter" aria-hidden="true"><span id="oat-meter" style="transform:scaleX(' + (done.length / OAT.steps.length) + ')"></span></div>' +
       '<ol class="oat-steps">' + OAT.steps.map((s, i) => '<li class="oat-step"><label class="check"><input type="checkbox" data-oat="' + i + '"' + (done.includes(i) ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span class="lbl"><strong>' + (i + 1) + '. ' + esc(s.title) + '</strong><span class="oat-text">' + esc(s.text) + '</span></span></label>' +
-        (s.timer ? '<div id="oat-timer-slot">' + oatTimerHtml() + '</div>' : '') + srcLine(s.src) + '</li>').join('') + '</ol>' +
+        voiceBtn(OAT_CLIPS[i], s.title) + (s.timer ? '<div id="oat-timer-slot">' + oatTimerHtml() + '</div>' : '') + srcLine(s.src) + '</li>').join('') + '</ol>' +
       '<button type="button" class="btn secondary" id="oat-reset">' + icon('rotate') + ' Recommencer la recette</button></section>' +
     '<section class="card stack">' + blockHtml(OAT.conservation) +
       '<p class="callout">Si ta peau devient rouge, brûle ou démange, rince à l’eau tiède et arrête d’utiliser cette recette.</p></section>' +
@@ -740,6 +756,7 @@ function viewIngredients() {
     '<div class="chips" role="group" aria-label="Ingrédients">' + INGREDIENTS.map((g) => '<button type="button" class="chip" data-ingchip="' + g.id + '" aria-pressed="' + (ingPick === g.id) + '">' + icon(g.icon) + esc(g.name) + '</button>').join('') + '</div>' +
     '<section class="card" id="ing-detail" aria-live="polite">' + ingDetail(ingPick) + '</section>' +
     '<p class="small muted">Astuce : sur une étiquette, les ingrédients sont écrits du plus présent au moins présent. « Alcool » en tête de liste, c’est à éviter.</p>' +
+    '<a class="card tool-link" href="#/etiquette">' + icon('search') + '<span><strong>Vérificateur d’étiquette</strong><span class="small muted">Colle une liste d’ingrédients pour repérer le parfum, les sulfates et plus</span></span></a>' +
   '</div>';
 }
 
@@ -790,6 +807,7 @@ function usedBy(id) {
   if (QUIZ.some((q) => q.src?.includes(id))) out.push(['#/quiz', 'Quiz']);
   if (['lambers', 'syndets', 'bicarb', 'photo'].includes(id)) out.push(['#/labo', 'Labo du pH']);
   if (['aad-wash', 'di-acne'].includes(id)) out.push(['#/guide', 'Nettoyage pas à pas']);
+  if (LABEL_RULES_SRC.has(id)) out.push(['#/etiquette', 'Vérificateur d’étiquette']);
   return out;
 }
 function viewSources() {
@@ -807,24 +825,387 @@ function viewAbout() {
   return '<div class="view" data-view="about">' +
     '<a class="back" href="#/">' + icon('left') + ' Accueil</a>' +
     '<div class="page-head"><h1>À propos</h1></div>' + disclaimerBox() +
-    '<section class="card stack"><h2>Confidentialité</h2><p>Aucun compte, aucune publicité, aucun suivi. Ta routine, ta série et tes scores de quiz sont gardés seulement sur cet appareil. Rien n’est envoyé sur Internet.</p><p>Les liens de la page Sources ouvrent des sites externes, seulement si tu les touches.</p></section>' +
+    '<section class="card stack"><h2>Confidentialité</h2><p>Aucun compte, aucune publicité, aucun suivi. Ta routine, ta série, tes scores de quiz, ton journal de peau et l’heure de ton rappel sont gardés seulement sur cet appareil. Rien n’est envoyé sur Internet.</p><p>Les liens de la page Sources ouvrent des sites externes, seulement si tu les touches.</p></section>' +
     '<section class="card stack"><h2>Installer l’appli</h2><p>Sur Android (Chrome) : touche le menu ⋮, puis « Ajouter à l’écran d’accueil » ou « Installer l’application ». Sur iPhone (Safari) : touche Partager, puis « Sur l’écran d’accueil ».</p><p>Après la première visite, l’appli fonctionne hors ligne.</p></section>' +
-    '<section class="card stack"><h2>Mes données</h2><button type="button" class="btn secondary" id="reset-data">' + icon('trash') + ' Effacer ma routine et mes scores</button>' +
-      '<div id="reset-confirm" hidden class="stack"><p>Effacer ta routine, ta série et tes scores ? C’est définitif.</p><div class="row"><button type="button" class="btn" id="reset-yes">Oui, effacer</button><button type="button" class="btn secondary" id="reset-no">Annuler</button></div></div></section>' +
+    '<section class="card stack"><h2>Mes données</h2><button type="button" class="btn secondary" id="reset-data">' + icon('trash') + ' Effacer mes données</button>' +
+      '<div id="reset-confirm" hidden class="stack"><p>Effacer ta routine, ta série, tes scores, ton journal et ton rappel ? C’est définitif.</p><div class="row"><button type="button" class="btn" id="reset-yes">Oui, effacer</button><button type="button" class="btn secondary" id="reset-no">Annuler</button></div></div></section>' +
     '<p class="small muted">Ma peau et son pH · version ' + VERSION + ' · PassCool</p></div>';
 }
+
+
+// ======================= v1.2.0 =======================
+
+// ---------- voix ----------
+const GUIDE_CLIPS = GUIDE.map((_, i) => 'guide-0' + (i + 1));
+const OAT_CLIPS = OAT.steps.map((_, i) => 'recette-0' + (i + 1));
+const ROUTINE_CLIPS = { matin: ['routine-matin-01', 'routine-matin-02', 'routine-matin-03'], soir: ['routine-soir-01', 'routine-soir-02'] };
+function voiceBtn(id, label) {
+  if (!voiceHas(id)) return '';
+  return '<button type="button" class="voice-btn" data-voice="' + id + '" aria-pressed="false" aria-label="Écouter : ' + esc(label) + '">' + icon('volume') + '<span>Écouter</span></button>';
+}
+function voiceBar(ids) {
+  if (!voiceAny(ids)) return '';
+  return '<div class="voice-bar"><span class="small muted row">' + icon('volume') + ' Voix québécoise : touche « Écouter » à côté d’une étape.</span>' +
+    '<label class="check voice-auto"><input type="checkbox" data-voice-auto' + (voiceAuto() ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span class="lbl"><strong>Enchaîner les étapes</strong></span></label></div>';
+}
+function voiceIdsForView() {
+  const v = main.querySelector('[data-view]')?.dataset.view;
+  if (v === 'guide') return GUIDE_CLIPS;
+  if (v === 'oat') return OAT_CLIPS;
+  if (v === 'routine') return [...ROUTINE_CLIPS.matin, ...ROUTINE_CLIPS.soir];
+  return [];
+}
+setVoiceListener((id, playing) => {
+  document.querySelectorAll('[data-voice="' + id + '"]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(playing));
+    b.innerHTML = icon(playing ? 'pause' : 'volume') + '<span>' + (playing ? 'Arrêter' : 'Écouter') + '</span>';
+    const li = b.closest('li, .guide-card');
+    if (li) li.classList.toggle('speaking', playing);
+  });
+});
+
+// ---------- série et fleur ----------
+function bestStreak() {
+  const days = Object.keys(store.days).filter(dayDone).sort();
+  let best = 0, run = 0, prev = null;
+  for (const d of days) {
+    run = prev && shiftDay(prev, 1) === d ? run + 1 : 1;
+    best = Math.max(best, run); prev = d;
+  }
+  return best;
+}
+function flowerStage(n) { return n <= 0 ? 0 : n <= 2 ? 1 : n <= 6 ? 2 : n <= 13 ? 3 : n <= 29 ? 4 : 5; }
+const FLOWER_NAMES = ['Une graine', 'Une petite pousse', 'Une tige avec des feuilles', 'Un bouton de fleur', 'Une fleur ouverte', 'Une fleur épanouie'];
+function flowerSvg(stage) {
+  const stemH = [0, 26, 50, 66, 76, 80][stage];
+  const top = 104 - stemH;
+  let s = '<svg class="flower" viewBox="0 0 120 120" aria-hidden="true" focusable="false">';
+  s += '<path d="M22 104c0-14 17-22 38-22s38 8 38 22z" fill="#a8704f"/>';
+  s += '<ellipse cx="60" cy="105" rx="42" ry="6" fill="#c99a76"/>';
+  if (stage === 0) s += '<ellipse cx="60" cy="84" rx="7" ry="5" fill="#6b4a2f" transform="rotate(-20 60 84)"/><path d="M57 82c2-1 4-1 6 0" stroke="#a9825c" stroke-width="1.5" fill="none" stroke-linecap="round"/>';
+  if (stage >= 1) s += '<path d="M60 100V' + top + '" stroke="#3f7d55" stroke-width="4" stroke-linecap="round"/>';
+  if (stage >= 1 && stage < 2) s += '<path d="M60 ' + (top + 6) + 'c-10-2-14-8-14-14 8 0 14 5 14 14zM60 ' + (top + 6) + 'c10-2 14-8 14-14-8 0-14 5-14 14z" fill="#6fb07f"/>';
+  if (stage >= 2) s += '<path d="M60 84c-14-2-22-10-22-20 12 0 22 8 22 20zM60 74c14-2 22-10 22-20-12 0-22 8-22 20z" fill="#6fb07f"/>';
+  if (stage === 3) s += '<path d="M60 ' + (top - 14) + 'c-9 4-10 14 0 18 10-4 9-14 0-18z" fill="#e58aa0"/><path d="M52 ' + (top + 2) + 'c4 4 12 4 16 0" stroke="#3f7d55" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  if (stage >= 4) {
+    for (let k = 0; k < 6; k++) s += '<ellipse cx="60" cy="' + (top - 11) + '" rx="7" ry="12" fill="#ef9bb0" transform="rotate(' + (k * 60) + ' 60 ' + top + ')"/>';
+    s += '<circle cx="60" cy="' + top + '" r="7" fill="#f2c14e"/>';
+  }
+  if (stage >= 5) s += '<circle cx="30" cy="70" r="4" fill="#f2c14e"/><circle cx="92" cy="62" r="4" fill="#f2c14e"/><circle cx="88" cy="84" r="3" fill="#ef9bb0"/>';
+  return s + '</svg>';
+}
+function streakCardHtml() {
+  const st = streak();
+  const best = bestStreak();
+  const stage = flowerStage(st);
+  const todayDone = dayDone(today());
+  let msg;
+  if (todayDone) msg = 'Bravo, ta routine du matin et du soir est complète aujourd’hui !';
+  else if (st > 0) msg = 'Ta fleur continue aujourd’hui : coche ta routine quand tu es prête.';
+  else if (best > 0) msg = 'Un jour de pause, ce n’est pas grave. Ta fleur repart dès que tu refais ta routine du matin et du soir.';
+  else msg = 'Fais ta routine du matin et du soir pour voir ta fleur pousser.';
+  return '<section class="card streak-card" aria-labelledby="streak-title"><div class="flower-slot" id="flower-slot">' + flowerSvg(stage) + '</div>' +
+    '<div class="stack" style="gap:4px"><h2 id="streak-title">Ma série</h2>' +
+    '<strong class="streak-num" id="streak-num">' + (st === 0 ? 'Pas de série en cours' : pl(st, 'jour') + ' de suite') + '</strong>' +
+    '<span class="small">' + FLOWER_NAMES[stage] + '</span>' +
+    '<span class="small muted" id="streak-msg">' + msg + '</span>' +
+    (best > 0 ? '<span class="small muted">Ton record : ' + pl(best, 'jour') + '</span>' : '') +
+    '</div></section>';
+}
+function refreshStreakCard() {
+  const old = $('.streak-card');
+  if (old) old.outerHTML = streakCardHtml();
+}
+
+// ---------- journal de peau ----------
+const J_METRICS = [
+  ['r', 'Rougeurs', 'rose'],
+  ['b', 'Boutons', 'peach'],
+  ['s', 'Sécheresse', 'sky'],
+];
+const J_LEVELS = ['Aucune', 'Un peu', 'Moyen', 'Beaucoup'];
+const J_TAGS = [
+  ['routine', 'Routine du matin et du soir'],
+  ['doux', 'Nettoyant doux'],
+  ['eau', 'Eau tiède seulement'],
+  ['avoine', 'Lait d’avoine'],
+  ['compresse', 'Compresse fraîche'],
+  ['aloes', 'Gel d’aloès'],
+  ['solaire', 'Crème solaire'],
+  ['nouveau', 'Nouveau produit'],
+  ['touche', 'Boutons touchés'],
+];
+let journalRange = 14;
+function journal() { if (!store.journal || typeof store.journal !== 'object') store.journal = {}; return store.journal; }
+function journalEntry(t = today()) { const j = journal(); if (!j[t]) j[t] = { tags: [] }; if (!Array.isArray(j[t].tags)) j[t].tags = []; return j[t]; }
+const jScore = (e) => (e.r ?? 0) + (e.b ?? 0) + (e.s ?? 0);
+const jLogged = (e) => e && ['r', 'b', 's'].some((k) => Number.isInteger(e[k]));
+function journalDays(n) { const out = []; for (let i = n - 1; i >= 0; i--) out.push(shiftDay(today(), -i)); return out; }
+const fmtDay = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' }); };
+
+function journalChartHtml() {
+  const j = journal();
+  const days = journalDays(journalRange);
+  const W = 340, H = 170, L = 22, B = 26, T = 8;
+  const iw = W - L - 6, ih = H - T - B;
+  const colors = { r: '#b8485a', b: '#c27a2c', s: '#2f6f9f' };
+  const x = (i) => L + (days.length === 1 ? 0 : (i * iw) / (days.length - 1));
+  const y = (v) => T + ih - (v / 3) * ih;
+  let svg = '<svg class="jchart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Graphique du journal sur ' + journalRange + ' jours. Le détail est dans le tableau juste en dessous.">';
+  for (let v = 0; v <= 3; v++) svg += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#e8dbcf"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="#5b514a">' + v + '</text>';
+  for (const [k] of J_METRICS) {
+    let seg = [];
+    const flush = () => { if (seg.length > 1) svg += '<polyline points="' + seg.join(' ') + '" fill="none" stroke="' + colors[k] + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'; seg = []; };
+    days.forEach((d, i) => {
+      const e = j[d];
+      if (e && Number.isInteger(e[k])) { seg.push(x(i).toFixed(1) + ',' + y(e[k]).toFixed(1)); svg += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(e[k]).toFixed(1) + '" r="3" fill="' + colors[k] + '"/>'; }
+      else flush();
+    });
+    flush();
+  }
+  const marks = journalRange === 14 ? [0, 7, 13] : [0, 10, 20, 29];
+  for (const i of marks) svg += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle') + '" font-size="11" fill="#5b514a">' + fmtDay(days[i]) + '</text>';
+  svg += '</svg>';
+  const rows = days.filter((d) => jLogged(j[d])).map((d) => '<tr><th scope="row">' + fmtDay(d) + '</th>' + J_METRICS.map(([k]) => '<td>' + (Number.isInteger(j[d][k]) ? J_LEVELS[j[d][k]] : '–') + '</td>').join('') + '</tr>').join('');
+  return svg + '<ul class="legend">' + J_METRICS.map(([k, name]) => '<li><span class="swatch" style="background:' + colors[k] + '"></span>' + name + '</li>').join('') + '</ul>' +
+    (rows ? '<details class="jtable"><summary>Voir le tableau</summary><table><thead><tr><th scope="col">Jour</th><th scope="col">Rougeurs</th><th scope="col">Boutons</th><th scope="col">Sécheresse</th></tr></thead><tbody>' + rows + '</tbody></table></details>' : '<p class="small muted">Pas encore de note sur cette période. Ton graphique se remplira au fil des jours.</p>');
+}
+
+function journalHelpHtml() {
+  const j = journal();
+  const logged = Object.keys(j).filter((d) => jLogged(j[d]));
+  const intro = '<p class="small muted">Ce que tu notes ici montre seulement ce qui <strong>semble</strong> aller avec une peau plus calme. Ce n’est pas une preuve : beaucoup de choses changent d’un jour à l’autre.</p>';
+  if (logged.length < 4) return intro + '<p>Note ta peau pendant au moins 4 jours pour voir apparaître des pistes.</p>';
+  const lines = [];
+  for (const [id, label] of J_TAGS) {
+    const withT = logged.filter((d) => (j[d].tags || []).includes(id));
+    const without = logged.filter((d) => !(j[d].tags || []).includes(id));
+    if (withT.length < 2 || without.length < 2) continue;
+    const avg = (arr) => arr.reduce((a, d) => a + jScore(j[d]), 0) / arr.length;
+    const diff = avg(without) - avg(withT);
+    const txt = diff >= 0.75 ? 'ta peau semble plus calme' : diff <= -0.75 ? 'ta peau semble moins calme' : 'pas de différence nette';
+    lines.push('<li><strong>' + esc(label) + '</strong> : ' + txt + ' <span class="small muted">(' + pl(withT.length, 'jour') + ' avec, ' + without.length + ' sans)</span></li>');
+  }
+  return intro + (lines.length ? '<ul class="help-list">' + lines.join('') + '</ul>' : '<p>Pas encore assez de jours avec et sans un même geste pour comparer. Continue à noter, sans pression.</p>');
+}
+
+function viewJournal() {
+  const e = journalEntry();
+  const n = Object.keys(journal()).filter((d) => jLogged(journal()[d])).length;
+  return '<div class="view" data-view="journal">' +
+    '<a class="back" href="#/routine">' + icon('left') + ' Ma routine</a>' +
+    '<div class="page-head"><h1>Journal de peau</h1><p>Note ta peau du jour en quelques touchers : un toucher par ligne.</p></div>' +
+    '<section class="card stack" aria-labelledby="j-today"><h2 id="j-today">Aujourd’hui, ' + fmtDay(today()) + '</h2>' +
+      J_METRICS.map(([k, name]) => '<fieldset class="jrow"><legend>' + name + '</legend><div class="jlevels" role="group">' +
+        J_LEVELS.map((lv, v) => '<button type="button" class="jlevel" data-jk="' + k + '" data-jv="' + v + '" aria-pressed="' + (e[k] === v) + '"><span class="jdot" aria-hidden="true" data-l="' + v + '"></span>' + lv + '</button>').join('') +
+      '</div></fieldset>').join('') +
+      '<fieldset class="jrow"><legend>Ce que j’ai fait ou essayé <span class="small muted">(facultatif)</span></legend><div class="chips">' +
+        J_TAGS.map(([id, label]) => '<button type="button" class="chip" data-jtag="' + id + '" aria-pressed="' + e.tags.includes(id) + '">' + esc(label) + '</button>').join('') +
+      '</div></fieldset>' +
+      '<p class="small muted" id="j-status" role="status">' + (jLogged(e) ? 'Note du jour gardée sur ce téléphone.' : 'Touche un niveau pour chaque ligne.') + '</p>' +
+    '</section>' +
+    '<section class="card stack" aria-labelledby="j-chart-title"><div class="row between"><h2 id="j-chart-title">Mes derniers jours</h2>' +
+      '<div class="seg small-seg" role="group" aria-label="Période du graphique"><button type="button" data-jrange="14" aria-pressed="' + (journalRange === 14) + '">14 jours</button><button type="button" data-jrange="30" aria-pressed="' + (journalRange === 30) + '">30 jours</button></div></div>' +
+      '<div id="j-chart">' + journalChartHtml() + '</div></section>' +
+    '<section class="card stack" aria-labelledby="j-help-title"><h2 id="j-help-title">Ce qui semble aider</h2><div id="j-help">' + journalHelpHtml() + '</div></section>' +
+    '<section class="card stack"><h2>Mes données du journal</h2>' +
+      '<p class="small muted row">' + icon('lock') + ' Ton journal reste seulement sur ce téléphone. Rien n’est envoyé. ' + pl(n, 'jour') + ' noté' + (n > 1 ? 's' : '') + '.</p>' +
+      '<div class="row"><button type="button" class="btn secondary" id="j-export"' + (n ? '' : ' disabled') + '>' + icon('download') + ' Exporter mon journal</button>' +
+      '<button type="button" class="btn secondary" id="j-erase"' + (n ? '' : ' disabled') + '>' + icon('trash') + ' Effacer mon journal</button></div>' +
+      '<div id="j-erase-confirm" hidden class="stack"><p>Effacer tout ton journal de peau ? C’est définitif. Ta routine n’est pas touchée.</p><div class="row"><button type="button" class="btn" id="j-erase-yes">Oui, effacer</button><button type="button" class="btn secondary" id="j-erase-no">Annuler</button></div></div>' +
+    '</section>' + disclaimerBox() + '</div>';
+}
+function refreshJournal(keepFocus) {
+  const chart = $('#j-chart'); if (chart) chart.innerHTML = journalChartHtml();
+  const help = $('#j-help'); if (help) help.innerHTML = journalHelpHtml();
+  if (keepFocus) $(keepFocus)?.focus({ preventScroll: true });
+}
+function exportJournal() {
+  const j = journal();
+  const days = Object.keys(j).filter((d) => jLogged(j[d])).sort();
+  if (!days.length) return;
+  const data = { appli: 'Ma peau et son pH', journal: Object.fromEntries(days.map((d) => [d, j[d]])) };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'journal-de-peau.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  announce('Journal exporté.');
+}
+
+// ---------- vérificateur d’étiquette ----------
+let labelText = '';
+const KIND_LABEL = { attention: 'À surveiller', modere: 'À regarder', bon: 'Souvent apprécié' };
+function labelResultsHtml() {
+  if (!labelText.trim()) return '<p class="small muted">Colle ou écris la liste d’ingrédients, puis touche « Vérifier ».</p>';
+  const res = analyzeLabel(labelText);
+  if (!res.length) return '<p class="callout">Je n’ai pas trouvé d’ingrédients. Sépare-les par des virgules, comme sur l’étiquette.</p>';
+  const count = (kind) => res.filter((x) => x.hits.some((h) => h.kind === kind)).length;
+  const flagged = res.filter((x) => x.hits.length).length;
+  return '<p id="label-summary" role="status"><strong>' + pl(res.length, 'ingrédient') + ' lus.</strong> ' +
+      (flagged ? count('attention') + ' à surveiller, ' + count('modere') + ' à regarder, ' + count('bon') + ' souvent apprécié' + (count('bon') > 1 ? 's' : '') + '.' : 'Aucun des ingrédients suivis par cet outil n’a été trouvé.') + '</p>' +
+    '<ol class="label-list">' + res.map((x) => '<li class="' + (x.hits.length ? x.hits[0].kind : '') + '"><span class="pos" aria-hidden="true">' + x.pos + '</span><div class="stack" style="gap:4px"><strong>' + esc(x.raw) + '</strong>' +
+      x.hits.map((h) => '<div class="hit ' + h.kind + '"><span class="inci-flag ' + (h.kind === 'bon' ? 'ok' : 'attention') + '">' + icon(h.kind === 'bon' ? 'check' : h.kind === 'modere' ? 'info' : 'alert') + KIND_LABEL[h.kind] + ' · ' + esc(h.name) + '</span><p>' + esc(h.why) + '</p>' + srcLine(h.src) + '</div>').join('') +
+      '</div></li>').join('') + '</ol>';
+}
+function viewLabel() {
+  return '<div class="view" data-view="label">' +
+    '<a class="back" href="#/ingredients">' + icon('left') + ' Lire un ingrédient</a>' +
+    '<div class="page-head"><h1>Vérificateur d’étiquette</h1><p><span class="pill-info">' + icon('info') + ' Outil d’information</span> Colle la liste d’ingrédients d’un produit pour repérer certains ingrédients connus.</p></div>' +
+    '<section class="card stack">' +
+      '<label class="field-label" for="label-input">Liste d’ingrédients (INCI)</label>' +
+      '<textarea id="label-input" rows="5" spellcheck="false" placeholder="Exemple : Aqua, Glycerin, Parfum…" aria-describedby="label-help">' + esc(labelText) + '</textarea>' +
+      '<p class="small muted" id="label-help">Sur l’étiquette, les ingrédients sont en général écrits du plus présent au moins présent. Ceux présents à 1 % ou moins peuvent être écrits dans un autre ordre. ' + srcLine(['fda-label']).replace('<p class="src-line">', '<span class="src-line">').replace('</p>', '</span>') + '</p>' +
+      '<div class="row"><button type="button" class="btn" id="label-check">' + icon('search') + ' Vérifier</button>' +
+      '<button type="button" class="btn secondary" id="label-example">Essayer avec un exemple</button>' +
+      '<button type="button" class="btn secondary" id="label-clear">Effacer</button></div>' +
+    '</section>' +
+    '<section class="card stack" id="label-results" aria-live="polite">' + labelResultsHtml() + '</section>' +
+    '<p class="small muted">Cet outil repère seulement quelques ingrédients par leur nom. Il ne dit pas si un produit est bon ou mauvais pour toi. En cas de doute, demande à un adulte ou à un pharmacien.</p>' +
+    disclaimerBox() + '</div>';
+}
+
+// ---------- rappel doux ----------
+let reminderTimer = 0;
+let reminderNote = '';
+function reminder() { if (!store.reminder) store.reminder = { on: false, time: '20:00' }; return store.reminder; }
+const notifSupported = () => 'Notification' in window && 'serviceWorker' in navigator;
+function msUntil(time) {
+  const [h, m] = time.split(':').map(Number);
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+  if (next <= now) next.setDate(next.getDate() + 1);
+  return next - now;
+}
+async function showReminder() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification('Ma peau et son pH', { body: 'Petit rappel doux : c’est le moment de ta routine du soir, si tu veux.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'rappel-soir' });
+  } catch {}
+}
+function scheduleReminder() {
+  clearTimeout(reminderTimer);
+  const r = reminder();
+  if (!r.on || !notifSupported() || Notification.permission !== 'granted') return;
+  reminderTimer = setTimeout(async () => { await showReminder(); scheduleReminder(); }, msUntil(r.time));
+}
+function icsText(time) {
+  const [h, m] = time.split(':');
+  const d = today().replace(/-/g, '');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PassCool//Ma peau et son pH//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    'UID:rappel-soir-' + d + '@peau-ph-ado', 'DTSTAMP:' + stamp, 'DTSTART:' + d + 'T' + h + m + '00', 'RRULE:FREQ=DAILY',
+    'SUMMARY:Routine du soir', 'DESCRIPTION:Petit rappel doux pour ta routine du soir.', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Routine du soir', 'TRIGGER:PT0S', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+}
+function downloadIcs() {
+  const blob = new Blob([icsText(reminder().time)], { type: 'text/calendar' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'rappel-routine-du-soir.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function reminderStateText() {
+  const r = reminder();
+  if (!notifSupported()) return 'Les notifications ne sont pas offertes par ce navigateur. Utilise le calendrier ou une alarme.';
+  if (Notification.permission === 'denied') return 'Les notifications sont bloquées pour cette appli. Tu peux les autoriser dans les réglages du navigateur, ou utiliser le calendrier ou une alarme.';
+  if (r.on && Notification.permission === 'granted') return 'Rappel activé vers ' + r.time.replace(':', ' h ') + ', tant que l’appli peut fonctionner.';
+  return 'Rappel désactivé.';
+}
+function viewReminder() {
+  const r = reminder();
+  return '<div class="view" data-view="reminder">' +
+    '<a class="back" href="#/routine">' + icon('left') + ' Ma routine</a>' +
+    '<div class="page-head"><h1>Rappel doux</h1><p>Un petit rappel pour ta routine du soir, à l’heure que tu choisis.</p></div>' +
+    '<section class="card stack">' +
+      '<label class="field-label" for="rem-time">Heure du rappel</label>' +
+      '<input type="time" id="rem-time" value="' + esc(r.time) + '">' +
+      '<div class="row"><button type="button" class="btn" id="rem-on">' + icon('bell') + ' Activer le rappel</button>' +
+      '<button type="button" class="btn secondary" id="rem-off"' + (r.on ? '' : ' disabled') + '>Désactiver</button></div>' +
+      '<p class="small" id="rem-state" role="status">' + esc(reminderNote || reminderStateText()) + '</p>' +
+    '</section>' +
+    '<section class="card stack"><h2>À savoir</h2>' +
+      '<p class="callout">Cette appli n’a pas de serveur de notifications. Sur Android, le rappel ne fonctionne de façon sûre que si l’appli est ouverte ou a été utilisée récemment. Si l’appli est fermée depuis longtemps, le rappel peut ne pas sonner.</p>' +
+      '<h3>Pour un rappel plus sûr</h3>' +
+      '<button type="button" class="btn secondary" id="rem-ics">' + icon('download') + ' Ajouter au calendrier (.ics)</button>' +
+      '<p class="small muted">Le fichier crée un événement chaque jour à l’heure choisie, dans ton calendrier. Ouvre-le et accepte de l’ajouter.</p>' +
+      '<p>Ou mets une alarme sur ton téléphone, par exemple « Routine du soir », à l’heure que tu veux.</p>' +
+    '</section>' +
+    '<p class="small muted row">' + icon('lock') + ' L’heure choisie reste sur ce téléphone.</p>' +
+  '</div>';
+}
+
+function tools120Click(t) {
+  if (t.dataset.voice) { buzz(); playVoice(t.dataset.voice, voiceIdsForView()); return true; }
+  if (t.dataset.jk) {
+    const e = journalEntry();
+    e[t.dataset.jk] = Number(t.dataset.jv);
+    save(); buzz();
+    document.querySelectorAll('[data-jk="' + t.dataset.jk + '"]').forEach((b) => b.setAttribute('aria-pressed', String(b === t)));
+    $('#j-status').textContent = 'Note du jour gardée sur ce téléphone.';
+    refreshJournal();
+    const n = Object.keys(journal()).filter((d) => jLogged(journal()[d])).length;
+    $('#j-export').disabled = !n; $('#j-erase').disabled = !n;
+    return true;
+  }
+  if (t.dataset.jtag) {
+    const e = journalEntry();
+    const id = t.dataset.jtag;
+    e.tags = e.tags.includes(id) ? e.tags.filter((x) => x !== id) : [...e.tags, id];
+    save(); buzz();
+    t.setAttribute('aria-pressed', String(e.tags.includes(id)));
+    refreshJournal();
+    return true;
+  }
+  if (t.dataset.jrange) { journalRange = Number(t.dataset.jrange); buzz(); document.querySelectorAll('[data-jrange]').forEach((b) => b.setAttribute('aria-pressed', String(b === t))); refreshJournal(); return true; }
+  if (t.id === 'j-export') { exportJournal(); return true; }
+  if (t.id === 'j-erase') { $('#j-erase-confirm').hidden = false; $('#j-erase-yes').focus(); return true; }
+  if (t.id === 'j-erase-no') { $('#j-erase-confirm').hidden = true; $('#j-erase').focus(); return true; }
+  if (t.id === 'j-erase-yes') { store.journal = {}; save(); buzz(); main.innerHTML = viewJournal(); announce('Journal effacé.'); return true; }
+  if (t.id === 'label-check' || t.id === 'label-example' || t.id === 'label-clear') {
+    if (t.id === 'label-example') labelText = INCI.map((g) => g.inci).join(', ');
+    else if (t.id === 'label-clear') labelText = '';
+    else labelText = $('#label-input').value;
+    buzz();
+    $('#label-input').value = labelText;
+    $('#label-results').innerHTML = labelResultsHtml();
+    return true;
+  }
+  if (t.id === 'rem-ics') { downloadIcs(); buzz(); return true; }
+  if (t.id === 'rem-off') { reminder().on = false; save(); scheduleReminder(); reminderNote = ''; buzz(); main.innerHTML = viewReminder(); $('#rem-off').focus(); return true; }
+  if (t.id === 'rem-on') {
+    const time = $('#rem-time').value || '20:00';
+    reminder().time = time;
+    buzz();
+    if (!notifSupported()) { reminder().on = false; save(); reminderNote = reminderStateText(); $('#rem-state').textContent = reminderNote; return true; }
+    Notification.requestPermission().then((p) => {
+      reminder().on = p === 'granted';
+      save(); scheduleReminder();
+      reminderNote = p === 'granted' ? '' : '';
+      if ($('[data-view="reminder"]')) { main.innerHTML = viewReminder(); $('#rem-on').focus(); }
+      announce(reminderStateText());
+    });
+    return true;
+  }
+  return false;
+}
+
+const LABEL_RULES_SRC = new Set(['fda-label', 'fda-allergens', 'fda-frag', 'fda-aha', 'dn-salicylic', 'dn-dry', 'fragrance', 'aad-pick', 'sles', 'teatree', 'fda-oat']);
 
 // ---------- routeur ----------
 const TABS = [
   ['#/', 'home', 'Accueil', ['home', 'about']],
-  ['#/apprendre', 'book', 'Apprendre', ['learn', 'guide', 'ingredients', 'sources', 'product']],
+  ['#/apprendre', 'book', 'Apprendre', ['learn', 'guide', 'ingredients', 'sources', 'product', 'label']],
   ['#/naturel', 'leaf', 'Au naturel', ['natural', 'oat']],
-  ['#/routine', 'list', 'Routine', ['routine']],
+  ['#/routine', 'list', 'Routine', ['routine', 'journal', 'reminder']],
   ['#/quiz', 'quiz', 'Quiz', ['quiz']],
 ];
 function parseHash() { const h = location.hash.replace(/^#\/?/, ''); const [a, b] = h.split('/'); return { a: a || '', b: b || '' }; }
 let lastView = '';
 function render() {
+  stopVoice();
   stopTimerLoop();
   if (timer.running) { timer.elapsed = timerElapsed(); timer.running = false; }
   store = load();
@@ -843,6 +1224,9 @@ function render() {
   else if (a === 'ingredients') { html = viewIngredients(); view = 'ingredients'; title = 'Lire un ingrédient'; }
   else if (a === 'sources') { html = viewSources(); view = 'sources'; title = 'Sources'; }
   else if (a === 'apropos') { html = viewAbout(); view = 'about'; title = 'À propos'; }
+  else if (a === 'journal') { html = viewJournal(); view = 'journal'; title = 'Journal de peau'; }
+  else if (a === 'etiquette') { html = viewLabel(); view = 'label'; title = 'Vérificateur d’étiquette'; }
+  else if (a === 'rappel') { html = viewReminder(); view = 'reminder'; title = 'Rappel doux'; }
   else { html = viewHome(); }
   const swap = () => { main.innerHTML = html; };
   if (lastView && lastView !== view + b && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const vt = document.startViewTransition(swap); vt.ready.catch(() => {}); vt.finished.catch(() => {}); }
@@ -860,7 +1244,7 @@ window.addEventListener('hashchange', render);
 main.addEventListener('click', (e) => {
   const t = e.target.closest('button, a');
   if (!t) return;
-  if (naturalClick(t) || productClick(t) || oatClick(t)) return;
+  if (naturalClick(t) || productClick(t) || oatClick(t) || tools120Click(t)) return;
   if (t.dataset.word) { const [w, d] = WORDS[t.dataset.word]; buzz(); openSheet(w, '<p>' + esc(d) + '</p>', t); return; }
   if (t.dataset.ing) { const g = INGREDIENTS.find((x) => x.id === t.dataset.ing); buzz(); openSheet(g.name, '<p class="small muted">' + esc(g.aka) + '</p><p>' + esc(g.text) + '</p>' + srcLine(g.src), t); return; }
   if (t.dataset.ingchip) {
@@ -900,9 +1284,11 @@ main.addEventListener('click', (e) => {
   }
   if (t.id === 'reset-data') { $('#reset-confirm').hidden = false; $('#reset-yes').focus(); return; }
   if (t.id === 'reset-no') { $('#reset-confirm').hidden = true; $('#reset-data').focus(); return; }
-  if (t.id === 'reset-yes') { store = { days: {}, quizBest: null, quizLast: null, guideDone: 0 }; save(); buzz(); main.innerHTML = viewAbout(); announce('Données effacées.'); return; }
+  if (t.id === 'reset-yes') { store = { days: {}, quizBest: null, quizLast: null, guideDone: 0 }; save(); scheduleReminder(); buzz(); main.innerHTML = viewAbout(); announce('Données effacées.'); return; }
 });
 main.addEventListener('change', (e) => {
+  if (e.target.matches('[data-voice-auto]')) { setVoiceAuto(e.target.checked); return; }
+  if (e.target.id === 'rem-time' && e.target.value) { reminder().time = e.target.value; save(); scheduleReminder(); reminderNote = ''; const st = $('#rem-state'); if (st) st.textContent = reminderStateText(); return; }
   const c = e.target.closest('input[data-step]');
   if (!c) return;
   const d = dayState();
@@ -913,6 +1299,7 @@ main.addEventListener('change', (e) => {
   $('#routine-status').textContent = n === allIds.length ? 'Bravo, routine complète !' : pl(n, 'étape') + ' sur ' + allIds.length + ' aujourd’hui';
   $('#streak-line').innerHTML = icon('flame') + ' ' + streakText();
   $('#week').innerHTML = weekHtml();
+  refreshStreakCard();
 });
 main.addEventListener('input', (e) => {
   if (e.target.id !== 'lab-range') return;
@@ -922,6 +1309,8 @@ main.addEventListener('input', (e) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 render();
+loadVoice().then(() => { if (voiceAny([...GUIDE_CLIPS, ...OAT_CLIPS, ...ROUTINE_CLIPS.matin, ...ROUTINE_CLIPS.soir])) render(); });
+scheduleReminder();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });

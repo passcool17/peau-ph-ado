@@ -6,7 +6,7 @@ Application web mobile (PWA) éducative en français, pour les ados de 13 ans : 
 
 ## État
 
-Version **1.1.0** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape de build, sans dépendance externe ni CDN. Aucun compte, aucun suivi, aucune requête vers un autre site (sauf si on touche un lien de la page Sources). Routine, série et scores restent dans le navigateur (`localStorage`, clé `peau.v1`).
+Version **1.2.0** (31 déc. 2026, préparée en local, pas encore publiée). La version en ligne reste la 1.1.0. HTML, CSS et JavaScript simples, sans étape de build, sans dépendance externe ni CDN. Aucun compte, aucun suivi, aucune requête vers un autre site (sauf si on touche un lien de la page Sources). Routine, série, scores, journal de peau et heure du rappel restent dans le navigateur (`localStorage`, clé `peau.v1`).
 
 ## Fonctions
 
@@ -71,6 +71,18 @@ Version **1.1.0** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape 
 
 Les liens des sources PubMed mènent aux résumés servis par NCBI E-utilities, parce que PubMed et l’éditeur répondent 403 aux vérifications automatiques. Phrases gardées sans source propre : « Introduis un produit à la fois », les rôles de la niacinamide, de la glycérine et du panthénol, et la liste d’exemples de produits. Au naturel : recettes maison (doses et durée des masques), thé vert, concombre, pH du citron, dentifrice, sommeil, boire de l’eau, respiration, nettoyage du téléphone et allergies alimentaires. Mon nettoyant : prix Jean Coutu non revérifié (403), rôle général des ingrédients secondaires, utilisation une fois par jour en hiver. Recette d’avoine : quantités, filtration, durée du masque et préparation fraîche à chaque fois.
 
+## Version 1.2.0 (locale)
+
+- **Corrections** : l’illustration de l’accueil est plus grande (environ 208 px de large au lieu de 118) et placée au-dessus du titre, sur toutes les largeurs de téléphone. La routine naturelle dit maintenant « 2 cuillères à soupe » d’avoine, comme la recette.
+- **Journal de peau** (`#/journal`, depuis Ma routine ou l’accueil) : rougeurs, boutons et sécheresse, un toucher par ligne (Aucune, Un peu, Moyen, Beaucoup), plus des pastilles facultatives « Ce que j’ai fait ou essayé ». Graphique des 14 ou 30 derniers jours, tableau, et « Ce qui semble aider » : comparaison prudente des jours avec et sans un geste (au moins 2 jours de chaque côté, au moins 4 jours notés), formulée avec « semble », jamais comme une preuve. Export en fichier JSON et effacement avec confirmation. Tout reste dans `localStorage`.
+- **Série de jours** : dans Ma routine, une fleur pousse avec la série (graine, pousse, tige, bouton, fleur, fleur épanouie) quand la routine du matin et du soir est complète. Le nettoyant du matin reste optionnel. Le record est gardé, et un jour manqué donne un message doux, sans reproche.
+- **Vérificateur d’étiquette** (`#/etiquette`, depuis Lire un ingrédient ou l’accueil) : outil d’information. On colle une liste INCI ; il signale le parfum, des allergènes de parfum (limonène, linalol, citronellol, géraniol…), l’alcool dénaturé (selon sa place), le SLS, le SLES, les huiles essentielles, les acides exfoliants et le menthol ou le camphre, et montre les ingrédients souvent appréciés (glycérine, céramides, niacinamide, panthénol, acide hyaluronique…). Bouton « Essayer avec un exemple » : la liste d’Atoderm Gel douche déjà dans l’appli.
+- **Rappel doux** (`#/rappel`, depuis Ma routine ou l’accueil) : notification à l’heure choisie, par l’API Notification et le service worker, sans serveur ni tiers. L’écran dit clairement qu’Android ne la garantit que si l’appli est ouverte ou récemment active. Solutions de rechange : fichier `.ics` quotidien et conseil de mettre une alarme.
+- **Voix québécoise** : boutons « Écouter » par étape (recette d’avoine, guide de nettoyage, routine matin et soir) et option « Enchaîner les étapes ». Les boutons restent cachés tant que `audio/manifest.json` ne liste pas les fichiers. Script : `audio/SCRIPT-voix.md` (18 clips). Les clips téléchargés sont gardés hors ligne. La lecture s’arrête quand on change de vue.
+- Sources ajoutées : 6 (FDA : étiquetage, allergènes, parfums, AHA ; DermNet : acide salicylique, peau sèche), toutes vérifiées HTTP 200 le 31 déc. 2026.
+
+Phrases de la 1.2.0 gardées sans source propre : les seuils de comparaison du journal, les paliers de la fleur, la limite des notifications sur Android (comportement du navigateur, non vérifié sur un vrai téléphone), le conseil de demander à un adulte avant des acides exfoliants à 13 ans, et les rôles généraux de l’allantoïne et du bisabolol.
+
 ## Tests
 
 - `node tests/check.mjs` : contenu demandé, quiz, sources, précache du service worker, manifeste, balises de partage, aucune ressource externe.
@@ -78,5 +90,6 @@ Les liens des sources PubMed mènent aux résumés servis par NCBI E-utilities, 
 
 ## Prochaines étapes
 
-- Test du Testeur QA.
-- Essai sur un vrai S20 FE (installation, vibration).
+- Faire vérifier la 1.1.0 en ligne par le Testeur QA, puis publier la 1.2.0 seulement sur demande.
+- Faire enregistrer les 18 clips de `audio/SCRIPT-voix.md` et les lister dans `audio/manifest.json`.
+- Essai sur un vrai S20 FE (installation, vibration, notifications, lecture audio).
