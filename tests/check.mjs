@@ -90,7 +90,7 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   const vn = app.slice(app.indexOf('function viewNatural()'), app.indexOf('function natStatus'));
   ok(vn.includes('disclaimerBox()'), 'avertissement sur Au naturel');
   ok(/\.tabs\s*\{[^}]*repeat\(5,/.test(rd('css/style.css')), 'navigation sur 5 colonnes');
-  ok(VERSION === '1.2.1' && rd('sw.js').includes("const VERSION = '" + VERSION + "';") && rd('README.md').includes('Version **' + VERSION + '**'), 'version 1.2.1 identique partout');
+  ok(VERSION === '1.2.2' && rd('sw.js').includes("const VERSION = '" + VERSION + "';") && rd('README.md').includes('Version **' + VERSION + '**'), 'version 1.2.2 identique partout');
 }
 
 
@@ -162,7 +162,7 @@ ok(app.includes('navigator.vibrate?.('), 'retour haptique');
   const late = analyzeLabel('Aqua, Glycerin, Cetearyl Alcohol, Niacinamide, Panthenol, Parfum, Alcohol Denat.');
   ok(late[6].hits[0]?.kind === 'modere', 'alcool dénaturé en fin de liste : à regarder');
   ok(parseInci('Ingrédients : Aqua; Glycerin\nParfum.').length === 3, 'découpe de la liste');
-  ok(rd('sw.js').includes("const CACHE = 'peau-ph-ado-' + VERSION;"), 'cache 1.2.1');
+  ok(rd('sw.js').includes("const CACHE = 'peau-ph-ado-' + VERSION;"), 'cache 1.2.2');
 }
 
 

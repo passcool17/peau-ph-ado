@@ -475,3 +475,8 @@ textarea { resize: vertical; }
 @container hero (max-width: 30rem) {
   .hero-grid > div { flex-basis: 100%; }
 }
+
+/* 1.2.2 : carte vers l’appli sœur */
+#sister-app { flex-wrap: nowrap; align-items: center; }
+#sister-app .t { display: grid; gap: 2px; flex: 1; min-width: 0; }
+#sister-app .ico { flex: none; }

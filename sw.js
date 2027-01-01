@@ -1,5 +1,5 @@
 // Service worker de « Ma peau et son pH ». Change VERSION à chaque publication.
-const VERSION = '1.2.1';
+const VERSION = '1.2.2';
 const CACHE = 'peau-ph-ado-' + VERSION;
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/app.js', 'js/data.js', 'js/natural.js', 'js/product.js', 'js/oat.js', 'js/avatar.js', 'js/voice.js', 'js/label.js', 'audio/manifest.json',

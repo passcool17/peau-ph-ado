@@ -165,6 +165,7 @@ function viewHome() {
     '</div>' +
     '<h2>Explorer</h2>' +
     '<div class="tiles">' + cards.map(([href, ic, tint, t, d]) => '<a class="tile" href="' + href + '"><span class="ico tint-' + tint + '">' + icon(ic) + '</span><strong>' + t + '</strong><span class="d">' + d + '</span></a>').join('') + '</div>' +
+    '<a class="card row prod-link" id="sister-app" href="https://passcool17.github.io/peau-eczema/"><span class="ico tint-mint">' + icon('leaf') + '</span><span class="t"><strong>Peau & Eczéma · soins doux</strong><span class="d small muted">L’appli sœur : comprendre l’eczéma et le soulager en douceur.</span></span>' + icon('external') + '</a>' +
     '<p class="small muted row">' + icon('lock') + ' Aucun compte, aucun suivi. Ta routine et tes scores restent sur ce téléphone.</p>' +
   '</div>';
 }
@@ -364,6 +365,7 @@ function viewNatural() {
       '<div class="meter" aria-hidden="true"><span id="nat-meter" style="transform:scaleX(' + (n / NATURAL_ROUTINE.length) + ')"></span></div>' +
       '<ul class="checks">' + NATURAL_ROUTINE.map((it) => '<li><label class="check"><input type="checkbox" data-nat="' + it.id + '"' + (d[it.id] ? ' checked' : '') + '><span class="box">' + icon('check') + '</span><span class="lbl"><strong>' + esc(it.label) + '</strong><small>' + esc(it.hint) + '</small></span></label></li>').join('') + '</ul>' +
       '<p class="small muted">Cette liste repart à zéro chaque jour. Elle ne change pas ta routine habituelle ni ta série.</p></section>' +
+    '<a class="card row prod-link" id="sister-app" href="https://passcool17.github.io/peau-eczema/"><span class="ico tint-mint">' + icon('leaf') + '</span><span class="t"><strong>Peau & Eczéma · soins doux</strong><span class="d small muted">L’appli sœur : comprendre l’eczéma et le soulager en douceur.</span></span>' + icon('external') + '</a>' +
     disclaimerBox() +
   '</div>';
 }

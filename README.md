@@ -6,7 +6,7 @@ Application web mobile (PWA) éducative en français, pour les ados de 13 ans : 
 
 ## État
 
-Version **1.2.1** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape de build, sans dépendance externe ni CDN. Aucun compte, aucun suivi, aucune requête vers un autre site (sauf si on touche un lien de la page Sources). Routine, série, scores, journal de peau et heure du rappel restent dans le navigateur (`localStorage`, clé `peau.v1`).
+Version **1.2.2** (31 déc. 2026). HTML, CSS et JavaScript simples, sans étape de build, sans dépendance externe ni CDN. Aucun compte, aucun suivi, aucune requête vers un autre site (sauf si on touche un lien de la page Sources). Routine, série, scores, journal de peau et heure du rappel restent dans le navigateur (`localStorage`, clé `peau.v1`).
 
 ## Fonctions
 
@@ -100,8 +100,12 @@ Phrases de la 1.2.0 gardées sans source propre : les seuils de comparaison du j
 - `node tests/sources.mjs` : vérifie en ligne que chaque source répond 200 sans redirection vers une autre page.
 - `node tests/e2e.mjs [URL]` : toutes les vues à 412×915, routine et quiz gardés, minuteur, labo, hors ligne, paysage, bureau, texte à 200 %, axe.
 
+## Version 1.2.2
+
+- Lien croisé vers la nouvelle appli sœur [Peau & Eczéma · soins doux](https://passcool17.github.io/peau-eczema/) : une carte sur l’accueil et une dans Au naturel.
+
 ## Prochaines étapes
 
-- Faire vérifier la 1.2.1 en ligne par le Testeur QA.
+- Faire vérifier la 1.2.2 (lien vers Peau & Eczéma) par le Testeur QA.
 - Écouter et faire valider les 18 clips de voix intégrés.
 - Essai sur un vrai S20 FE (installation, vibration, notifications, lecture audio).
